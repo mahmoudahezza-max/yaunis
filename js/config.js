@@ -55,7 +55,7 @@ window.TOL_CONFIG = {
   icons: ['heart', 'star', 'moon', 'sun', 'coffee', 'music', 'gift', 'spark'],
 
   /* الباك إند (Cloudflare Worker) ودخول جوجل */
-  apiBase: 'https://younes-api.shipopt-calc.workers.dev',
+  apiBase: 'https://yaunis-api.yaunis.workers.dev',
   googleClientId: '479303717530-jsmngnpu2hd7jhsc8rbnarpugtnm1agr.apps.googleusercontent.com',
 
   /* اللي بيتحفظ محليًا هو توكن جوجل بس، البيانات على السيرفر */
