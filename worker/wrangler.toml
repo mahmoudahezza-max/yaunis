@@ -1,0 +1,11 @@
+name = "younes-api"
+main = "worker.js"
+compatibility_date = "2026-12-04"
+
+[[kv_namespaces]]
+binding = "YOUNES_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+ALLOWED_ORIGIN = "https://mahmoudahezza-max.github.io"
+GOOGLE_CLIENT_ID = "479303717530-jsmngnpu2hd7jhsc8rbnarpugtnm1agr.apps.googleusercontent.com"
