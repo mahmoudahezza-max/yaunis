@@ -16,7 +16,7 @@
   const todayISO = () => S.iso(new Date());
 
   /* بحث وفلاتر */
-  const search = { q: '', author: 'all', mood: 0, photo: false, music: false };
+  const search = { q: '', author: 'all', mood: 0, photo: false, music: false, date: '', year: 0, month: 0 };
 
   function emptyDraft() {
     return { mood: 0, achievement: 0, relation: '', note: '', icon: '', photo: null, music: { kind: 'link', url: '', title: '' } };
@@ -208,17 +208,7 @@
 
   /* ===================== البحث ===================== */
   function filteredRows() {
-    const q = search.q.trim().toLowerCase();
-    return S.sortedDesc().filter(e => {
-      if (search.author !== 'all' && e.authorId !== search.author) return false;
-      if (search.mood && e.mood !== search.mood) return false;
-      if (search.photo && !e.photo) return false;
-      if (search.music && !(e.music && e.music.url)) return false;
-      if (!q) return true;
-      const hay = [e.note, (e.music && e.music.title) || '', (e.music && e.music.url) || '',
-                   UI.relLabel(e.relation), e.date].join(' ').toLowerCase();
-      return hay.indexOf(q) >= 0;
-    });
+    return S.filterEntries(S.sortedDesc(), search);
   }
 
   function renderSearch() {
@@ -300,6 +290,13 @@
     });
 
     $('#search-input').addEventListener('input', ev => { search.q = ev.target.value; renderSearch(); });
+    $('#filter-day').addEventListener('change', ev => { search.date = ev.target.value; renderSearch(); });
+    $('#filter-year').addEventListener('change', ev => { search.year = +ev.target.value; renderSearch(); });
+    $('#filter-month').addEventListener('change', ev => { search.month = +ev.target.value; renderSearch(); });
+    $('#filter-date-clear').addEventListener('click', () => {
+      search.date = ''; search.year = 0; search.month = 0;
+      renderSearch();
+    });
     document.querySelector('.filters').addEventListener('click', ev => {
       const b = ev.target.closest('[data-f]');
       if (!b) return;

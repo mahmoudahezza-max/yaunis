@@ -399,6 +399,26 @@ window.TolUI = (function () {
     ];
     $('#filter-extra').innerHTML = extras.map(x =>
       '<button type="button" class="chip-opt' + (state[x.k] ? ' is-on' : '') + '" data-f="' + x.k + '" data-v="1">' + x.l + '</button>').join('');
+
+    /* فلاتر التاريخ: يوم معين + سنة + شهر */
+    const dayInput = $('#filter-day');
+    if (dayInput.value !== (state.date || '')) dayInput.value = state.date || '';
+    dayInput.classList.toggle('is-on', !!state.date);
+
+    const years = TolStore.archiveYears().map(a => a.year);
+    const yearSel = $('#filter-year');
+    yearSel.innerHTML = '<option value="0">كل السنين</option>' + years.map(y =>
+      '<option value="' + y + '">' + num(y) + '</option>').join('');
+    yearSel.value = String(state.year || 0);
+    yearSel.classList.toggle('is-on', !!state.year);
+
+    const monthSel = $('#filter-month');
+    monthSel.innerHTML = '<option value="0">كل الشهور</option>' + MONTHS.map((m, i) =>
+      '<option value="' + (i + 1) + '">' + m + '</option>').join('');
+    monthSel.value = String(state.month || 0);
+    monthSel.classList.toggle('is-on', !!state.month);
+
+    $('#filter-date-clear').hidden = !(state.date || state.year || state.month);
   }
 
   function renderResults(rows, total) {

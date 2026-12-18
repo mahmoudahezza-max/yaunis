@@ -69,6 +69,25 @@ window.TolStore = (function () {
     return state.entries.filter(e => parse(e.date).getFullYear() === year);
   }
 
+  /* فلترة البحث: نص + شخص + مزاج + صورة/موسيقى + تاريخ (يوم معين و/أو سنة و/أو شهر) */
+  function filterEntries(rows, f) {
+    const q = (f.q || '').trim().toLowerCase();
+    return rows.filter(e => {
+      if (f.author && f.author !== 'all' && e.authorId !== f.author) return false;
+      if (f.mood && e.mood !== f.mood) return false;
+      if (f.photo && !e.photo) return false;
+      if (f.music && !(e.music && e.music.url)) return false;
+      if (f.date && e.date !== f.date) return false;
+      if (f.year && +e.date.slice(0, 4) !== f.year) return false;
+      if (f.month && +e.date.slice(5, 7) !== f.month) return false;
+      if (!q) return true;
+      const rel = (cfg.relations.find(r => r.id === e.relation) || {}).label || '';
+      const hay = [e.note, (e.music && e.music.title) || '', (e.music && e.music.url) || '',
+                   rel, e.date].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
   /* ---------- إحصائيات السنة ---------- */
   function stats(year) {
     const rows = forYear(year);
@@ -151,7 +170,7 @@ window.TolStore = (function () {
   }
 
   return {
-    state, init, save, remove, byDate, mineToday, sortedDesc, forYear, stats, archiveYears, userById,
+    state, init, save, remove, byDate, mineToday, sortedDesc, forYear, filterEntries, stats, archiveYears, userById,
     iso, parse
   };
 })();
