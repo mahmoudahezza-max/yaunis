@@ -253,6 +253,21 @@
           <div class="filters__group" id="filter-mood"></div>
           <div class="filters__group" id="filter-extra"></div>
         </div>
+        <div class="date-filters">
+          <label class="date-field">
+            <span class="date-field__label">يوم معين</span>
+            <input id="filter-day" class="date-input" type="date" />
+          </label>
+          <label class="date-field">
+            <span class="date-field__label">السنة</span>
+            <select id="filter-year" class="date-input"></select>
+          </label>
+          <label class="date-field">
+            <span class="date-field__label">الشهر</span>
+            <select id="filter-month" class="date-input"></select>
+          </label>
+          <button id="filter-date-clear" class="chip-opt date-clear" type="button" hidden>امسح التاريخ</button>
+        </div>
       </div>
 
       <div class="results" id="results"></div>
