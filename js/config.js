@@ -6,7 +6,8 @@
 window.TOL_CONFIG = {
   appName: 'يُؤنِس',   /* ← الاسم النهائي بيتغير من هنا وبس (وبيتغير في العنوان والشاشات) */
   locale: 'ar-EG',
-  year: 2026,
+  /* السنة الحالية بتوقيت القاهرة، بتتحدث لوحدها مع كل سنة جديدة */
+  year: Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric' }).format(new Date())),
 
   /* ---------------------------------------------------------
      المسموح لهم بالدخول (whitelist)

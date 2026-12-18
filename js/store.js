@@ -139,8 +139,19 @@ window.TolStore = (function () {
     };
   }
 
+  /* أرشيف السنين: فولدر لكل سنة فيها خانات + السنة الحالية دايماً */
+  function archiveYears() {
+    const years = new Set([cfg.year]);
+    state.entries.forEach(e => years.add(parse(e.date).getFullYear()));
+    return Array.from(years).sort((a, b) => b - a).map(year => {
+      const rows = forYear(year);
+      const s = stats(year);
+      return { year: year, days: s.total, entries: rows.length, avgMood: s.avgMood, current: year === cfg.year };
+    });
+  }
+
   return {
-    state, init, save, remove, byDate, mineToday, sortedDesc, forYear, stats, userById,
+    state, init, save, remove, byDate, mineToday, sortedDesc, forYear, stats, archiveYears, userById,
     iso, parse
   };
 })();

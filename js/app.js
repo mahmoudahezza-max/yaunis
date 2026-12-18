@@ -230,6 +230,7 @@
   function renderYear() {
     const year = S.state.year;
     $('#year-label').textContent = UI.num(year);
+    UI.renderArchive(S.archiveYears(), year);
     const s = S.stats(year);
     UI.renderStats(s);
     UI.renderLine(s);
@@ -313,6 +314,10 @@
     document.querySelectorAll('[data-close-modal]').forEach(n => n.addEventListener('click', UI.closeModal));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') UI.closeModal(); });
 
+    $('#archive-folders').addEventListener('click', ev => {
+      const f = ev.target.closest('[data-year]');
+      if (f) { S.state.year = +f.dataset.year; renderYear(); }
+    });
     $('#year-prev').addEventListener('click', () => { S.state.year--; renderYear(); });
     $('#year-next').addEventListener('click', () => { S.state.year++; renderYear(); });
   }
@@ -320,7 +325,7 @@
   /* ===================== تشغيل ===================== */
   async function boot() {
     /* اسم الأداة من الإعدادات */
-    document.title = cfg.appName + ' — يومياتنا';
+    document.title = cfg.appName + ' - يومياتنا';
     document.querySelectorAll('.brand__word').forEach(n => { n.textContent = cfg.appName; });
 
     UI.renderAllowList();

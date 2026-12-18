@@ -67,6 +67,84 @@ window.TolUI = (function () {
 
   const relLabel = id => (cfg.relations.find(r => r.id === id) || {}).label || '—';
 
+
+  /* ---------- مشغّل أغنية اللينك (مضمّن جوا الموقع) ---------- */
+  const esc = v => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  /* بيرجع {kind, src} لمشغّل مضمّن من دومينات معروفة بس، أو null */
+  function musicEmbed(rawUrl) {
+    let u;
+    try { u = new URL(String(rawUrl || '').trim()); } catch (e) { return null; }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const parts = u.pathname.split('/').filter(Boolean);
+
+    /* يوتيوب */
+    if (host === 'youtu.be' || host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+      let id = '';
+      if (host === 'youtu.be') id = parts[0] || '';
+      else if (parts[0] === 'watch') id = u.searchParams.get('v') || '';
+      else if (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') id = parts[1] || '';
+      if (/^[A-Za-z0-9_-]{11}$/.test(id)) {
+        return { kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/' + id };
+      }
+      return null;
+    }
+
+    /* سبوتيفاي */
+    if (host === 'open.spotify.com') {
+      const i = parts.findIndex(x => ['track', 'album', 'playlist', 'episode', 'show'].includes(x));
+      if (i >= 0 && /^[A-Za-z0-9]{10,30}$/.test(parts[i + 1] || '')) {
+        return { kind: 'spotify', src: 'https://open.spotify.com/embed/' + parts[i] + '/' + parts[i + 1] };
+      }
+      return null;
+    }
+
+    /* ساوندكلاود */
+    if (host === 'soundcloud.com' || host === 'm.soundcloud.com') {
+      const safe = parts.length >= 2 && parts.every(x => /^[A-Za-z0-9._~-]+$/.test(x));
+      if (safe) {
+        const canonical = 'https://soundcloud.com/' + parts.join('/');
+        return { kind: 'soundcloud', src: 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(canonical) + '&color=%23C4605F&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false' };
+      }
+      return null;
+    }
+
+    /* لينك صوت مباشر */
+    if (/\.(mp3|m4a|ogg|wav)$/i.test(u.pathname)) {
+      return { kind: 'audio', src: u.href };
+    }
+    return null;
+  }
+
+  /* عرض الموسيقى في أي مكان: ملف مرفوع، أو مشغّل مضمّن، أو رابط خارجي أخير */
+  function musicPlayer(music) {
+    if (!music || !music.url) return '';
+    if (music.kind === 'file') {
+      return '<audio class="audio" controls src="' + esc(music.url) + '"></audio>';
+    }
+    const title = esc(music.title || 'أغنية اليوم');
+    const emb = musicEmbed(music.url);
+    if (!emb) {
+      let href = '#';
+      try { const u = new URL(String(music.url).trim()); if (u.protocol === 'https:' || u.protocol === 'http:') href = u.href; } catch (e) {}
+      return '<a class="music__link" href="' + esc(href) + '" target="_blank" rel="noopener">' +
+        icon('music', 'ic--sm') + esc(music.title || music.url) + '</a>';
+    }
+    const head = '<p class="music__title">' + icon('music', 'ic--sm') + title + '</p>';
+    if (emb.kind === 'audio') {
+      return head + '<audio class="audio" controls preload="none" src="' + esc(emb.src) + '"></audio>';
+    }
+    return head +
+      '<div class="music__embed music__embed--' + emb.kind + '">' +
+        '<iframe src="' + esc(emb.src) + '" title="' + title + '" loading="lazy" ' +
+        'allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowfullscreen ' +
+        'referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+      '</div>';
+  }
+
   /* ---------- شاشة الدخول ---------- */
   function renderAllowList() {
     const ul = $('#allow-list');
@@ -100,11 +178,7 @@ window.TolUI = (function () {
       '<button type="button" class="icon-opt' + (draft.icon === n ? ' is-on' : '') + '" data-act="icon" data-v="' + n + '">' + icon(n) + '</button>').join('');
 
     const music = draft.music || {};
-    const musicPreview = music.url
-      ? (music.kind === 'file'
-          ? '<audio class="audio" controls src="' + music.url + '"></audio>'
-          : '<a class="music__link" href="' + music.url + '" target="_blank" rel="noopener">' + icon('music', 'ic--sm') + (music.title || music.url) + '</a>')
-      : '';
+    const musicPreview = musicPlayer(music);
 
     return '' +
     '<article class="card composer" data-user="' + user.id + '" data-editable="1">' +
@@ -188,10 +262,7 @@ window.TolUI = (function () {
         '</div>' +
         (entry.photo ? '<div class="day-hero" style="margin:12px 0"><img src="' + entry.photo + '" alt="" /></div>' : '') +
         '<p class="day-note">' + (entry.note || '—') + '</p>' +
-        (music.url ? (music.kind === 'file'
-            ? '<audio class="audio" controls src="' + music.url + '"></audio>'
-            : '<a class="music__link" href="' + music.url + '" target="_blank" rel="noopener">' + icon('music', 'ic--sm') + (music.title || music.url) + '</a>')
-          : '') +
+        musicPlayer(music) +
       '</div>' +
     '</article>';
   }
@@ -218,6 +289,26 @@ window.TolUI = (function () {
 
   function renderFeed(entries) {
     $('#feed').innerHTML = entries.slice(0, 8).map(feedCard).join('');
+  }
+
+  /* ---------- أرشيف السنين ---------- */
+  function renderArchive(years, openYear) {
+    const box = $('#archive-folders');
+    if (!box) return;
+    box.innerHTML = years.map(y => {
+      const open = y.year === openYear;
+      const avg = y.entries ? 'متوسط المزاج ' + num((Math.round(y.avgMood * 10) / 10).toFixed(1)) : 'لسه فاضية';
+      return '<button type="button" class="folder' + (open ? ' is-open' : '') + '" data-year="' + y.year + '" aria-pressed="' + open + '">' +
+        '<span class="folder__tab"></span>' +
+        '<span class="folder__head">' + icon('folder', 'folder__ic') +
+          '<span class="folder__year">' + num(y.year) + '</span>' +
+          (y.current ? '<span class="folder__chip">السنة دي</span>' : '') +
+          (open ? '<span class="folder__chip folder__chip--open">مفتوحة دلوقتي</span>' : '') +
+        '</span>' +
+        '<span class="folder__meta">' + num(y.days) + ' يوم متسجل · ' + num(y.entries) + ' خانة</span>' +
+        '<span class="folder__meta">' + avg + '</span>' +
+      '</button>';
+    }).join('');
   }
 
   /* ---------- إحصائيات السنة ---------- */
@@ -361,10 +452,7 @@ window.TolUI = (function () {
           '</div>' +
           (e.photo ? '<div class="day-hero"><img src="' + e.photo + '" alt="" /></div>' : '') +
           '<p class="day-note">' + (e.note || '—') + '</p>' +
-          (music.url ? (music.kind === 'file'
-              ? '<audio class="audio" controls src="' + music.url + '"></audio>'
-              : '<a class="music__link" href="' + music.url + '" target="_blank" rel="noopener">' + icon('music', 'ic--sm') + (music.title || music.url) + '</a>')
-            : '') +
+          musicPlayer(music) +
         '</div>';
     });
 
@@ -386,7 +474,7 @@ window.TolUI = (function () {
   return {
     $, el, num, fmtFull, fmtShort, fmtTime, fmtStamp, MONTHS, DAYS, face, icon, avatar, relLabel,
     renderAllowList, composerEditable, composerReadonly, renderFeed,
-    renderStats, renderLine, renderDonut, renderBars, renderCalendar,
-    renderFilters, renderResults, openDay, closeModal, toast
+    renderArchive, renderStats, renderLine, renderDonut, renderBars, renderCalendar,
+    renderFilters, renderResults, openDay, closeModal, toast, musicEmbed, musicPlayer
   };
 })();
