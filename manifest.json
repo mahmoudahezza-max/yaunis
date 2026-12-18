@@ -1,0 +1,16 @@
+{
+  "name": "يُؤنِس — يومياتنا",
+  "short_name": "يُؤنِس",
+  "description": "يوميات خاصة لشخصين: خانتين كل يوم، مزاج وحالة ونوت وأيقونة وصورة وموسيقى.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FBF6F1",
+  "theme_color": "#FBF6F1",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
