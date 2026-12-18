@@ -1,0 +1,146 @@
+/* =========================================================
+   store.js — الحالة في مكان واحد + الحسابات (إحصائيات السنة)
+   ========================================================= */
+window.TolStore = (function () {
+  const cfg = window.TOL_CONFIG;
+
+  const state = {
+    entries: [],
+    user: null,
+    view: 'today',
+    drafts: {},
+    year: cfg.year,
+    draft: { mood: 0, achievement: 0, relation: '', note: '', icon: '', photo: null }
+  };
+
+  /* ---------- أدوات تاريخ ---------- */
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+
+  /* ---------- تحميل ---------- */
+  async function init() {
+    state.entries = await window.TolApi.seedIfEmpty();
+    state.user = await window.TolApi.getSession();
+    return state;
+  }
+
+  function userById(id) {
+    return cfg.allowedUsers.find(u => u.id === id) || { id: id, name: 'مجهول', initials: '؟' };
+  }
+
+  /* ---------- كتابة ---------- */
+  async function save(payload) {
+    const prev = state.entries.find(e => e.date === payload.date && e.authorId === payload.authorId);
+    const entry = {
+      id: payload.id || (payload.date + '-' + payload.authorId),
+      date: payload.date,
+      authorId: payload.authorId,
+      mood: payload.mood,
+      achievement: payload.achievement,
+      relation: payload.relation,
+      note: payload.note,
+      icon: payload.icon,
+      photo: payload.photo || null,
+      music: payload.music || null,
+      /* وقت الكتابة الحقيقي: بيفضل زي ما هو لو الخانة بتتعدل */
+      createdAt: (prev && prev.createdAt) || payload.createdAt || new Date().toISOString()
+    };
+    await window.TolApi.saveEntry(entry);
+    const i = state.entries.findIndex(e => e.date === entry.date && e.authorId === entry.authorId);
+    if (i >= 0) state.entries[i] = entry; else state.entries.push(entry);
+    return entry;
+  }
+
+  async function remove(id) {
+    await window.TolApi.deleteEntry(id);
+    state.entries = state.entries.filter(e => e.id !== id);
+  }
+
+  /* ---------- قراءة ---------- */
+  const byDate = date => state.entries.filter(e => e.date === date);
+  const mineToday = date => state.entries.find(e => e.date === date && state.user && e.authorId === state.user.id);
+
+  function sortedDesc() {
+    return state.entries.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+
+  function forYear(year) {
+    return state.entries.filter(e => parse(e.date).getFullYear() === year);
+  }
+
+  /* ---------- إحصائيات السنة ---------- */
+  function stats(year) {
+    const rows = forYear(year);
+    const days = {};
+    rows.forEach(e => {
+      days[e.date] = days[e.date] || { mood: [], ach: [] };
+      days[e.date].mood.push(e.mood);
+      days[e.date].ach.push(e.achievement || 0);
+    });
+
+    const dayKeys = Object.keys(days).sort();
+    const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+
+    const dayAvgMood = {};
+    const dayAvgAch = {};
+    dayKeys.forEach(k => {
+      dayAvgMood[k] = avg(days[k].mood);
+      dayAvgAch[k] = avg(days[k].ach);
+    });
+
+    const moods = dayKeys.map(k => dayAvgMood[k]);
+    const good = moods.filter(m => m >= 3.75).length;
+    const bad = moods.filter(m => m <= 2.25).length;
+
+    /* أطول سلسلة أيام متتالية */
+    let streak = 0, best = 0, prev = null;
+    dayKeys.forEach(k => {
+      if (prev && (parse(k) - parse(prev)) / 86400000 === 1) streak++;
+      else streak = 1;
+      best = Math.max(best, streak);
+      prev = k;
+    });
+
+    /* متوسطات شهرية */
+    const monthly = { mood: Array(12).fill(0), ach: Array(12).fill(0), count: Array(12).fill(0) };
+    dayKeys.forEach(k => {
+      const m = parse(k).getMonth();
+      monthly.mood[m] += dayAvgMood[k];
+      monthly.ach[m] += dayAvgAch[k];
+      monthly.count[m]++;
+    });
+    for (let m = 0; m < 12; m++) {
+      if (monthly.count[m]) {
+        monthly.mood[m] = monthly.mood[m] / monthly.count[m];
+        monthly.ach[m] = monthly.ach[m] / monthly.count[m];
+      }
+    }
+
+    /* توزيع المزاج */
+    const dist = [0, 0, 0, 0, 0];
+    dayKeys.forEach(k => {
+      const v = Math.round(dayAvgMood[k]);
+      dist[Math.max(1, Math.min(5, v)) - 1]++;
+    });
+
+    return {
+      total: dayKeys.length,
+      good: good,
+      bad: bad,
+      streak: best,
+      avgMood: avg(moods),
+      avgAch: avg(dayKeys.map(k => dayAvgAch[k])),
+      monthly: monthly,
+      dist: dist,
+      dayAvgMood: dayAvgMood,
+      dayAvgAch: dayAvgAch,
+      dayCount: Object.fromEntries(dayKeys.map(k => [k, days[k].mood.length]))
+    };
+  }
+
+  return {
+    state, init, save, remove, byDate, mineToday, sortedDesc, forYear, stats, userById,
+    iso, parse
+  };
+})();
