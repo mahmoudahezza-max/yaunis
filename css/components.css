@@ -468,6 +468,28 @@
 .search-input::placeholder { color: #B6A49B; }
 .filters { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
 .filters__group { display: flex; gap: 6px; flex-wrap: wrap; }
+.date-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 14px; max-width: 100%; }
+.date-field { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-width: 0; }
+.date-field__label { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.date-input {
+  height: 34px; max-width: 100%; padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--glass-line-2);
+  background: var(--glass-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink-2);
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  outline: none;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.date-input:focus {
+  background: #fff;
+  border-color: #DCB6AB;
+  box-shadow: 0 0 0 4px rgba(196, 96, 95, .09);
+}
+.date-input.is-on { border-color: #DCB6AB; background: var(--rose-soft); color: var(--rose-deep); }
+.date-clear { flex: 0 0 auto; }
 
 .results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .result {
@@ -510,6 +532,9 @@
 @media (max-width: 720px) {
   .filters { gap: 10px; }
   .filters__group { gap: 5px; }
+  .date-filters { gap: 8px; }
+  .date-field { flex: 1 1 30%; }
+  .date-input { width: 100%; height: 32px; padding: 0 10px; font-size: 12px; }
   .chip-opt { height: 32px; padding: 0 12px; font-size: 12px; }
   .result { padding: 13px 14px; }
   .result__date { font-size: 11.5px; }
