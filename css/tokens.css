@@ -1,0 +1,76 @@
+/* =========================================================
+   tokens.css — كل قيم التصميم في مكان واحد
+   غيّر من هنا وكل الشاشات بتتغير معاك.
+   ========================================================= */
+:root {
+  /* ----- ألوان ----- */
+  --bg:          #FBF6F1;
+  --bg-soft:     #F6ECE4;
+  --surface:     #FFFFFF;
+  --surface-2:   #FFF9F5;
+  --surface-3:   #F8EDE6;
+
+  --ink:         #2C211E;
+  --ink-2:       #6C5A53;
+  --ink-3:       #9C8A82;
+
+  --line:        #EFE0D6;
+  --line-2:      #E6D3C7;
+
+  --rose:        #C4605F;
+  --rose-deep:   #A64A4C;
+  --rose-soft:   #F5DAD4;
+  --blush:       #F7E5DE;
+  --gold:        #C49A55;
+  --gold-soft:   #F2E4CB;
+  --sage:        #8FA98A;
+  --blue:        #7E8FB8;
+
+  /* مقياس المزاج (١ وحش → ٥ ممتاز) */
+  --mood-1: #CFC6BE;
+  --mood-2: #E0C4B4;
+  --mood-3: #E7CBA8;
+  --mood-4: #DD9E88;
+  --mood-5: #C4605F;
+
+  /* ----- زجاج (glassmorphism) ----- */
+  --glass:        rgba(255, 255, 255, .56);
+  --glass-strong: rgba(255, 255, 255, .74);
+  --glass-soft:   rgba(255, 255, 255, .38);
+  --glass-line:   rgba(255, 255, 255, .72);
+  --glass-line-2: rgba(255, 255, 255, .5);
+  --blur: 22px;
+  --glass-shadow: 0 26px 60px -34px rgba(96, 52, 42, .5), 0 2px 8px -4px rgba(96, 52, 42, .12);
+
+  /* ----- ظلال ----- */
+  --shadow-xs: 0 1px 2px rgba(72, 42, 32, .05);
+  --shadow-sm: 0 2px 6px rgba(72, 42, 32, .06), 0 12px 24px -18px rgba(72, 42, 32, .35);
+  --shadow-md: 0 10px 30px -14px rgba(72, 42, 32, .30), 0 2px 8px rgba(72, 42, 32, .05);
+  --shadow-lg: 0 30px 60px -30px rgba(72, 42, 32, .38), 0 6px 16px -10px rgba(72, 42, 32, .16);
+
+  /* ----- حواف ----- */
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 18px;
+  --r-lg: 26px;
+  --r-xl: 34px;
+  --r-pill: 999px;
+
+  /* ----- خطوط ----- */
+  --font-display: "Noto Kufi Arabic", "Tajawal", "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body:    "Noto Sans Arabic", "Tajawal", "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num:     "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+
+  /* ----- مقاسات ----- */
+  --page-max: 1180px;
+  --gutter: 28px;
+
+  /* ----- حركة ----- */
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --dur: .38s;
+}
+
+@media (max-width: 720px) {
+  :root { --gutter: 16px; --r-lg: 22px; --r-xl: 26px; }
+}
