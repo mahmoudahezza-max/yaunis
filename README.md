@@ -10,7 +10,7 @@
   بتتنشر على GitHub Pages:
   https://mahmoudahezza-max.github.io/yaunis/
 - **الباك إند**: Cloudflare Worker في `worker/worker.js`:
-  https://younes-api.shipopt-calc.workers.dev
+  https://yaunis-api.yaunis.workers.dev
 - **التخزين**: Cloudflare KV (binding اسمه `YOUNES_KV`) — الخانات في مفتاح
   `entries:all`، والصور والملفات الصوتية في مفاتيح `media:<uuid>`.
 - **الدخول**: Google Identity Services في الواجهة، والوركر بيتحقق من التوكن
