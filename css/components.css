@@ -435,6 +435,21 @@
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .audio { width: 100%; margin-top: 10px; height: 40px; border-radius: var(--r-pill); }
+.music__title {
+  display: flex; align-items: center; gap: 7px;
+  margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--rose-deep);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.music__embed {
+  margin-top: 8px; width: 100%; max-width: 100%;
+  border-radius: var(--r-md); overflow: hidden;
+  border: 1px solid var(--glass-line-2);
+  background: rgba(255, 255, 255, .45);
+}
+.music__embed iframe { display: block; width: 100%; height: 100%; border: 0; }
+.music__embed--youtube { aspect-ratio: 16 / 9; }
+.music__embed--spotify { height: 152px; }
+.music__embed--soundcloud { height: 120px; }
 
 /* ================= البحث والفلاتر ================= */
 .search-card { margin-bottom: 20px; }

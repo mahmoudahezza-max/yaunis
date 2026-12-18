@@ -311,3 +311,43 @@
   .tabbar__btn.is-active { color: var(--rose-deep); }
   .tabbar__btn.is-active .ic { fill: rgba(196, 96, 95, .12); }
 }
+
+/* أرشيف السنين: فولدرات */
+.archive-card { margin-bottom: 24px; }
+.archive { display: flex; flex-wrap: wrap; gap: 14px; }
+.folder {
+  position: relative; flex: 1 1 200px; max-width: 300px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  text-align: start; font: inherit; cursor: pointer; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--glass-line);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border-radius: 6px var(--r-lg) var(--r-lg) var(--r-lg);
+  padding: 18px 18px 16px; margin-top: 10px;
+  box-shadow: 0 20px 44px -30px rgba(90,50,40,.45), inset 0 1px 0 rgba(255,255,255,.8);
+  transition: transform .35s cubic-bezier(.16,1,.3,1), border-color .35s;
+}
+.folder:hover { transform: translateY(-3px); }
+.folder__tab {
+  position: absolute; top: -11px; inset-inline-start: -1px;
+  width: 44%; height: 12px;
+  background: var(--glass-strong); border: 1px solid var(--glass-line); border-bottom: none;
+  border-radius: 10px 14px 0 0;
+}
+.folder.is-open { border-color: var(--rose); box-shadow: 0 22px 48px -28px rgba(196,96,95,.55), inset 0 0 0 1px var(--rose); }
+.folder.is-open .folder__tab { background: var(--rose-soft); border-color: var(--rose); }
+.folder__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.folder__ic { width: 22px; height: 22px; color: var(--gold); }
+.folder.is-open .folder__ic { color: var(--rose); }
+.folder__year { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -1px; }
+.folder__chip {
+  font-size: 10.5px; font-weight: 700; color: #A87F35;
+  background: var(--gold-soft); border-radius: 999px; padding: 2px 9px;
+}
+.folder__chip--open { color: #fff; background: var(--rose); }
+.folder__meta { font-size: 12.5px; color: var(--ink-2); }
+@media (max-width: 560px) {
+  .folder { flex-basis: calc(50% - 7px); max-width: none; padding: 14px; }
+  .folder__year { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .folder { transition: none; } .folder:hover { transform: none; } }
