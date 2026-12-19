@@ -11,10 +11,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
 <link rel="apple-touch-icon" href="assets/icon-192.png" />
-<link rel="stylesheet" href="css/tokens.css?v=1797699707" />
-<link rel="stylesheet" href="css/base.css?v=1797699707" />
-<link rel="stylesheet" href="css/components.css?v=1797699707" />
-<link rel="stylesheet" href="css/screens.css?v=1797699707" />
+<link rel="stylesheet" href="css/tokens.css?v=1797704442" />
+<link rel="stylesheet" href="css/base.css?v=1797704442" />
+<link rel="stylesheet" href="css/components.css?v=1797704442" />
+<link rel="stylesheet" href="css/screens.css?v=1797704442" />
+<link rel="stylesheet" href="css/reports.css?v=1797704442" />
 </head>
 <body>
 
@@ -129,6 +130,7 @@
       <button class="tab" data-view="photos" type="button">مكتبة الصور</button>
       <button class="tab" data-view="music" type="button">مكتبة الموسيقى</button>
       <button class="tab" data-view="year" type="button">السنة</button>
+      <button class="tab" data-view="reports" type="button">تقارير</button>
     </nav>
 
     <div class="topbar__user">
@@ -335,6 +337,34 @@
       <div class="library-list" id="music-list"></div>
     </section>
 
+    <!-- ---------- التقارير ---------- -->
+    <section id="view-reports" class="view" hidden>
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">ملخص يتحفظ ويتطبع</p>
+          <h2 class="view-title">تقاريرنا</h2>
+        </div>
+        <button class="btn btn--primary report-print-btn" data-report-print type="button">
+          <svg class="ic"><use href="#i-star"/></svg><span>اطبع / احفظ PDF</span>
+        </button>
+      </div>
+
+      <div class="report-bar">
+        <div class="report-bar__types">
+          <button class="chip-opt" data-report-type="week" type="button">أسبوعي</button>
+          <button class="chip-opt is-on" data-report-type="month" type="button">شهري</button>
+          <button class="chip-opt" data-report-type="year" type="button">سنوي</button>
+        </div>
+        <div class="report-bar__nav">
+          <button class="chip-opt" data-report-nav="prev" type="button">اللي قبله</button>
+          <span class="report-bar__title" id="report-period-title">—</span>
+          <button class="chip-opt" data-report-nav="next" type="button">اللي بعده</button>
+        </div>
+      </div>
+
+      <div id="report-body"></div>
+    </section>
+
   </main>
 
   <nav class="tabbar">
@@ -353,6 +383,9 @@
     <button class="tabbar__btn" data-view="year" type="button">
       <svg class="ic"><use href="#i-chart"/></svg><span>السنة</span>
     </button>
+    <button class="tabbar__btn" data-view="reports" type="button">
+      <svg class="ic"><use href="#i-folder"/></svg><span>تقارير</span>
+    </button>
   </nav>
 </div>
 
@@ -370,11 +403,12 @@
 <div class="toast" id="toast" hidden></div>
 
 <!-- ============ سكربتات (بدون modules عشان تشتغل من file://) ============ -->
-<script src="js/config.js?v=1797699707"></script>
-<script src="js/api.server.js?v=1797699707"></script>
-<script src="js/store.js?v=1797699707"></script>
-<script src="js/charts.js?v=1797699707"></script>
-<script src="js/ui.js?v=1797699707"></script>
-<script src="js/app.js?v=1797699707"></script>
+<script src="js/config.js?v=1797704442"></script>
+<script src="js/api.server.js?v=1797704442"></script>
+<script src="js/store.js?v=1797704442"></script>
+<script src="js/charts.js?v=1797704442"></script>
+<script src="js/ui.js?v=1797704442"></script>
+<script src="js/reports.js?v=1797704442"></script>
+<script src="js/app.js?v=1797704442"></script>
 </body>
 </html>
