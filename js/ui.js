@@ -673,6 +673,7 @@ window.TolUI = (function () {
     renderAllowList, composerEditable, composerReadonly, renderFeed,
     renderArchive, renderStats, renderLine, renderDonut, renderBars, renderCalendar,
     renderFilters, renderResults, openDay, closeModal, toast, musicEmbed, musicPlayer,
-    renderLibraryFilters, renderPhotoLibrary, renderMusicLibrary
+    renderLibraryFilters, renderPhotoLibrary, renderMusicLibrary,
+    esc, mediaTag
   };
 })();

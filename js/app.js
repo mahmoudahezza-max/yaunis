@@ -100,11 +100,13 @@
     $('#view-photos').hidden = view !== 'photos';
     $('#view-music').hidden = view !== 'music';
     $('#view-year').hidden = view !== 'year';
+    $('#view-reports').hidden = view !== 'reports';
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-active', t.dataset.view === view));
     document.querySelectorAll('.tabbar__btn').forEach(t => t.classList.toggle('is-active', t.dataset.view === view));
     if (view === 'year') renderYear();
     if (view === 'search') renderSearch();
     if (view === 'photos' || view === 'music') renderLibrary(view);
+    if (view === 'reports') window.TolReports.show();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
 
@@ -512,7 +514,7 @@
 
     if (forcedView === 'year') setView('year');
     else if (forcedView === 'search') setView('search');
-    else if (forcedView === 'photos' || forcedView === 'music') setView(forcedView);
+    else if (forcedView === 'photos' || forcedView === 'music' || forcedView === 'reports') setView(forcedView);
     else if (forcedView === 'day') {
       setView('today');
       const date = forcedDate || todayISO();
