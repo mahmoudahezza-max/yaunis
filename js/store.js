@@ -226,9 +226,13 @@ window.TolStore = (function () {
           note: e.note || '', createdAt: e.createdAt || ''
         });
       } else if (e.music && e.music.url) {
+        const fullTitle = musicDisplayTitle(e.music);
+        const splitAt = fullTitle.lastIndexOf(' - ');
         items.push({
           kind: 'music', date: e.date, authorId: e.authorId, entryId: e.id,
-          title: musicDisplayTitle(e.music), url: e.music.url,
+          title: splitAt > 0 ? fullTitle.slice(0, splitAt) : fullTitle,
+          artist: splitAt > 0 ? fullTitle.slice(splitAt + 3) : '',
+          fullTitle: fullTitle, url: e.music.url,
           source: musicSourceLabel(e.music),
           musicKind: e.music.kind || 'link',
           note: e.note || '', createdAt: e.createdAt || ''
@@ -254,6 +258,73 @@ window.TolStore = (function () {
       ].join(' ').toLowerCase();
       return hay.indexOf(q) >= 0;
     });
+  }
+
+  /* ---------- ترتيب نتايج بحث الأغاني: الأصلي الأول، والغريب ورا ---------- */
+  function normalizeSearchText(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  const SONG_NOISE = [
+    'karaoke', 'tribute', 'cover', 'instrumental', 'remix', 'sped up', 'speed up',
+    'nightcore', 'ringtone', 'originally performed', 'made famous', 'in the style of',
+    '8d audio', 'slowed', 'reverb', 'lofi version', 'piano version', 'guitar version',
+    'كاريوكي', 'ريمكس', 'موسيقي فقط', 'بدون كلمات', 'نغمه'
+  ];
+  const SONG_SOFT_NOISE = ['live', 'acoustic', 'version', 'edit', 'mix', 'لايف', 'حفله'];
+  function rankSongResults(query, rows) {
+    const q = normalizeSearchText(query);
+    const qTokens = q ? q.split(' ') : [];
+    const askedNoise = SONG_NOISE.concat(SONG_SOFT_NOISE)
+      .filter(w => q.indexOf(normalizeSearchText(w)) >= 0);
+    const scored = (rows || []).map((r, i) => {
+      const title = normalizeSearchText(r.title);
+      const artist = normalizeSearchText(r.artist);
+      const both = (title + ' ' + artist).trim();
+      let score = Math.max(0, 50 - i) * 0.2;
+      if (q && title === q) score += 120;
+      else if (q && title.indexOf(q) === 0) score += 70;
+      else if (q && title.indexOf(q) >= 0) score += 55;
+      if (q && artist === q) score += 90;
+      else if (q && artist.indexOf(q) >= 0) score += 45;
+      let matched = 0;
+      qTokens.forEach(t => {
+        if (title.split(' ').indexOf(t) >= 0) { score += 14; matched++; }
+        else if (title.indexOf(t) >= 0) { score += 8; matched++; }
+        if (artist.split(' ').indexOf(t) >= 0) { score += 12; if (title.indexOf(t) < 0) matched++; }
+        else if (artist.indexOf(t) >= 0) score += 6;
+      });
+      if (qTokens.length && matched >= qTokens.length) score += 30;
+      else score -= (qTokens.length - matched) * 18;
+      let noise = 0;
+      SONG_NOISE.forEach(w => {
+        const nw = normalizeSearchText(w);
+        if (askedNoise.indexOf(w) < 0 && both.indexOf(nw) >= 0) { score -= 80; noise++; }
+      });
+      SONG_SOFT_NOISE.forEach(w => {
+        const nw = normalizeSearchText(w);
+        if (askedNoise.indexOf(w) < 0 && (' ' + both + ' ').indexOf(' ' + nw + ' ') >= 0) score -= 22;
+      });
+      return { row: r, score: score, noise: noise, index: i, key: title + '|' + artist };
+    });
+    const hasClean = scored.some(x => x.noise === 0 && x.score > 0);
+    const pool = hasClean ? scored.filter(x => x.noise === 0) : scored;
+    const seen = {};
+    return pool
+      .sort((a, b) => (b.score - a.score) || (a.index - b.index))
+      .filter(x => {
+        if (seen[x.key]) return false;
+        seen[x.key] = 1;
+        return true;
+      })
+      .slice(0, 15)
+      .map(x => x.row);
   }
 
   /* ---------- إحصائيات السنة ---------- */
@@ -340,7 +411,7 @@ window.TolStore = (function () {
   return {
     state, init, save, remove, byDate, mineToday, sortedDesc, forYear, filterEntries, stats, archiveYears, userById,
     isVideoPhoto, libraryItems, filterLibrary, musicDisplayTitle, musicSourceLabel,
-    needsRealMusicTitle, resolveMusicTitle,
+    needsRealMusicTitle, resolveMusicTitle, normalizeSearchText, rankSongResults,
     iso, parse
   };
 })();

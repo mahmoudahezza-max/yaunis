@@ -556,7 +556,9 @@ window.TolUI = (function () {
   }
 
   function renderMusicLibrary(items, total) {
-    $('#music-count').textContent = num(items.length) + ' أغنية';
+    $('#music-count').textContent = items.length === total
+      ? num(items.length) + ' أغنية'
+      : num(items.length) + ' من ' + num(total) + ' أغنية';
     if (!items.length) {
       $('#music-list').innerHTML = '<div class="card empty-state library-empty">' + icon('music', 'ic--lg') +
         '<p>' + (total ? 'مفيش أغنية مطابقة. جرّب كلمة أو تاريخ تاني.' : 'لسه مفيش موسيقى مرفوعة. أول أغنية هتتحط في خانة هتظهر هنا.') + '</p></div>';
@@ -566,17 +568,19 @@ window.TolUI = (function () {
       const u = TolStore.userById(it.authorId);
       return '<button type="button" class="library-song" data-date="' + it.date + '" data-music-url="' + esc(it.url || '') + '" ' +
         'style="animation-delay:' + (Math.min(i, 20) * 30) + 'ms" ' +
-        'title="' + esc(it.title) + ' · ' + esc(fmtFull(it.date)) + '">' +
+        'title="' + esc(it.fullTitle || it.title) + ' · ' + esc(fmtFull(it.date)) + '">' +
         '<span class="library-song__ic">' + icon('music') + '</span>' +
         '<span class="library-song__body">' +
           '<b class="library-song__title">' + esc(it.title) + '</b>' +
-          '<span class="library-song__meta">' + avatar(u, 'avatar--sm') +
-            '<span>' + esc(u.name) + ' · ' + fmtFull(it.date) + '</span>' +
+          '<span class="library-song__meta">' +
+            (it.artist ? '<span class="library-song__artist">' + esc(it.artist) + '</span><span aria-hidden="true">·</span>' : '') +
+            '<span>' + esc(u.name) + '</span><span aria-hidden="true">·</span>' +
+            '<span>' + fmtFull(it.date) + '</span>' +
             (it.source ? '<span class="library-song__source">' + esc(it.source) + '</span>' : '') +
           '</span>' +
           (it.note ? '<span class="library-song__note">' + esc(it.note) + '</span>' : '') +
         '</span>' +
-        '<span class="library-song__open">' + icon('spark', 'ic--sm') + 'افتح الكارت</span>' +
+        '<span class="library-song__open" aria-hidden="true">' + icon('arrow', 'ic--sm') + '</span>' +
       '</button>';
     }).join('');
     /* أغاني يوتيوب/سبوتيفاي القديمة من غير اسم: هات الاسم الحقيقي وبدّله في مكانه */

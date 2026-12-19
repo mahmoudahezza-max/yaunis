@@ -39,7 +39,7 @@
       artist: String(r.artistName || ''),
       artwork: String(r.artworkUrl100 || ''),
       previewUrl: String(r.previewUrl)
-    })).slice(0, 20);
+    }));
   }
   async function searchSongs(userId) {
     const q = songSearch.q.trim();
@@ -51,11 +51,11 @@
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 12000);
       const url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(q) +
-        '&media=music&entity=song&limit=20&country=EG';
+        '&media=music&entity=song&limit=50&country=EG';
       const res = await fetch(url, { signal: ctrl.signal });
       clearTimeout(timer);
       if (!res.ok) throw new Error('bad_status');
-      songSearch.results = parseSongResults(await res.json());
+      songSearch.results = S.rankSongResults(q, parseSongResults(await res.json()));
       songSearch.status = songSearch.results.length ? 'done' : 'empty';
     } catch (err) {
       songSearch.results = [];
