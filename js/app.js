@@ -18,6 +18,12 @@
   /* بحث وفلاتر */
   const search = { q: '', author: 'all', mood: 0, photo: false, music: false, date: '', year: 0, month: 0 };
 
+  /* مكتبة الصور والموسيقى */
+  const library = {
+    photos: { q: '', author: 'all', year: 0 },
+    music: { q: '', author: 'all', year: 0 }
+  };
+
   function emptyDraft() {
     return { mood: 0, achievement: 0, relation: '', note: '', icon: '', photo: null, music: { kind: 'link', url: '', title: '' } };
   }
@@ -48,11 +54,14 @@
     S.state.view = view;
     $('#view-today').hidden = view !== 'today';
     $('#view-search').hidden = view !== 'search';
+    $('#view-photos').hidden = view !== 'photos';
+    $('#view-music').hidden = view !== 'music';
     $('#view-year').hidden = view !== 'year';
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-active', t.dataset.view === view));
     document.querySelectorAll('.tabbar__btn').forEach(t => t.classList.toggle('is-active', t.dataset.view === view));
     if (view === 'year') renderYear();
     if (view === 'search') renderSearch();
+    if (view === 'photos' || view === 'music') renderLibrary(view);
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
 
@@ -119,6 +128,8 @@
     else if (a === 'icon') { draft.icon = act.dataset.v; renderToday(); }
     else if (a === 'photo-pick') { card.querySelector('[data-input="photo"]').click(); }
     else if (a === 'photo-clear') { draft.photo = null; renderToday(); }
+    else if (a === 'paste-focus') { act.focus(); }
+    else if (a === 'paste-clipboard') { pasteFromClipboard(user); }
     else if (a === 'music-pick') { card.querySelector('[data-input="musicFile"]').click(); }
     else if (a === 'music-clear') { draft.music = { kind: 'link', url: '', title: '' }; renderToday(); }
     else if (a === 'save') { saveEntry(user); }
@@ -158,10 +169,7 @@
     const file = ev.target.files && ev.target.files[0];
     if (!file) return;
 
-    if (input === 'photo') {
-      if (file.size > cfg.limits.photoMaxBytes) { UI.toast('الصورة أكبر من ٥ ميجا'); return; }
-      readFile(file, url => { draft.photo = url; renderToday(); });
-    }
+    if (input === 'photo') handlePhotoFile(file, card.dataset.user);
     if (input === 'musicFile') {
       if (file.size > cfg.limits.musicMaxBytes) { UI.toast('الملف الصوتي أكبر من ٨ ميجا — حط لينك بداله'); return; }
       readFile(file, url => {
@@ -175,6 +183,54 @@
     const reader = new FileReader();
     reader.onload = () => cb(reader.result);
     reader.readAsDataURL(file);
+  }
+
+  /* نفس خط رفع الصورة: فحص الحجم، قراءة، معاينة في الخانة */
+  function handlePhotoFile(file, userId) {
+    if (!file) return;
+    if (file.type && file.type.indexOf('image/') !== 0) { UI.toast('اللي اتلصق ده مش صورة'); return; }
+    if (file.size > cfg.limits.photoMaxBytes) { UI.toast('الصورة أكبر من ٥ ميجا'); return; }
+    const draft = draftFor(userId);
+    readFile(file, url => {
+      draft.photo = url;
+      renderToday();
+      UI.toast('الصورة اتحطت في خانتك، احفظ لما تخلص');
+    });
+  }
+
+  /* لصق صورة في صندوق اللصق (Ctrl+V أو لصق من الموبايل) */
+  function onComposerPaste(ev) {
+    const box = ev.target.closest && ev.target.closest('.paste-box');
+    if (!box) return;
+    const card = composerOf(ev.target);
+    if (!isEditable(card)) return;
+    const items = (ev.clipboardData && ev.clipboardData.items) || [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image/') === 0) {
+        ev.preventDefault();
+        handlePhotoFile(items[i].getAsFile(), card.dataset.user);
+        return;
+      }
+    }
+    ev.preventDefault();
+    UI.toast('مفيش صورة في اللي نسخته، انسخ صورة والصقها هنا');
+  }
+
+  /* زرار اللصق المباشر من الحافظة، لو المتصفح بيسمح */
+  async function pasteFromClipboard(userId) {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('unsupported');
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const type = item.types.find(t => t.indexOf('image/') === 0);
+        if (type) { handlePhotoFile(await item.getType(type), userId); return; }
+      }
+      UI.toast('مفيش صورة منسوخة دلوقتي، انسخ صورة الأول');
+    } catch (err) {
+      UI.toast('المتصفح مش سامح باللصق المباشر، اضغط في الصندوق والصق بـ Ctrl+V أو مطوّلاً');
+      const box = document.querySelector('.composer[data-user="' + userId + '"] .paste-box');
+      if (box) box.focus();
+    }
   }
 
   async function saveEntry(userId) {
@@ -214,6 +270,15 @@
   function renderSearch() {
     UI.renderFilters(search);
     UI.renderResults(filteredRows(), S.state.entries.length);
+  }
+
+  /* ===================== مكتبة الصور والموسيقى ===================== */
+  function renderLibrary(kind) {
+    const all = S.libraryItems(kind);
+    UI.renderLibraryFilters(kind, library[kind]);
+    const items = S.filterLibrary(all, library[kind]);
+    if (kind === 'photos') UI.renderPhotoLibrary(items, all.length);
+    else UI.renderMusicLibrary(items, all.length);
   }
 
   /* ===================== السنة ===================== */
@@ -278,6 +343,13 @@
     comp.addEventListener('click', onComposerClick);
     comp.addEventListener('input', onComposerInput);
     comp.addEventListener('change', onComposerChange);
+    comp.addEventListener('paste', onComposerPaste);
+    /* صندوق اللصق للصق بس، مش للكتابة */
+    comp.addEventListener('keydown', ev => {
+      if (!(ev.target.closest && ev.target.closest('.paste-box'))) return;
+      const pasteKey = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'v';
+      if (!pasteKey && ev.key !== 'Tab') ev.preventDefault();
+    });
 
     $('#feed').addEventListener('click', ev => {
       const card = ev.target.closest('[data-date]');
@@ -287,6 +359,25 @@
     $('#results').addEventListener('click', ev => {
       const card = ev.target.closest('[data-date]');
       if (card) UI.openDay(card.dataset.date, S.byDate(card.dataset.date));
+    });
+
+    /* المكتبة: بحث وفلاتر وفتح كارت اليوم */
+    ['photos', 'music'].forEach(kind => {
+      $('#' + kind + '-search-input').addEventListener('input', ev => {
+        library[kind].q = ev.target.value; renderLibrary(kind);
+      });
+      $('#' + kind + '-filter-author').addEventListener('click', ev => {
+        const b = ev.target.closest('[data-lib-author]');
+        if (!b) return;
+        library[kind].author = b.dataset.libAuthor; renderLibrary(kind);
+      });
+      $('#' + kind + '-filter-year').addEventListener('change', ev => {
+        library[kind].year = +ev.target.value; renderLibrary(kind);
+      });
+      $('#' + (kind === 'photos' ? 'photos-grid' : 'music-list')).addEventListener('click', ev => {
+        const card = ev.target.closest('[data-date]');
+        if (card) UI.openDay(card.dataset.date, S.byDate(card.dataset.date));
+      });
     });
 
     $('#search-input').addEventListener('input', ev => { search.q = ev.target.value; renderSearch(); });
@@ -347,6 +438,7 @@
 
     if (forcedView === 'year') setView('year');
     else if (forcedView === 'search') setView('search');
+    else if (forcedView === 'photos' || forcedView === 'music') setView(forcedView);
     else if (forcedView === 'day') {
       setView('today');
       const date = forcedDate || todayISO();

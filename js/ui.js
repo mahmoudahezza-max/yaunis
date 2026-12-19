@@ -216,6 +216,13 @@ window.TolUI = (function () {
             : '<div class="uploader__empty" data-act="photo-pick">' + icon('camera', 'ic--lg') +
               '<span>ارفع صورة</span><small>JPG أو PNG · لحد ٥ ميجا</small></div>') +
         '</div>' +
+        '<div class="paste-box" data-act="paste-focus" contenteditable="true" tabindex="0" role="textbox" ' +
+          'aria-label="الصق صورة هنا" spellcheck="false">' +
+          icon('camera', 'paste-box__ic') +
+          '<span class="paste-box__text"><b>أو الصق صورة هنا</b>' +
+          '<small>انسخ صورة من أي شات أو مكان والصقها هنا بـ Ctrl+V، وعلى الموبايل اضغط هنا مطوّلاً واختار «لصق»</small></span>' +
+        '</div>' +
+        '<button type="button" class="link-btn paste-btn" data-act="paste-clipboard">الصق من الحافظة على طول</button>' +
       '</div>' +
 
       '<div class="field">' +
@@ -260,7 +267,7 @@ window.TolUI = (function () {
           '<span>' + relLabel(entry.relation) + ' · إنجاز ' + num(entry.achievement || 0) + '/٥</span></div>' +
           icon(entry.icon || 'heart', 'ic--lg') +
         '</div>' +
-        (entry.photo ? '<div class="day-hero" style="margin:12px 0"><img src="' + entry.photo + '" alt="" /></div>' : '') +
+        (entry.photo ? '<div class="day-hero" style="margin:12px 0">' + mediaTag(entry.photo, '', true) + '</div>' : '') +
         '<p class="day-note">' + (entry.note || '—') + '</p>' +
         musicPlayer(music) +
       '</div>' +
@@ -448,6 +455,79 @@ window.TolUI = (function () {
     }).join('');
   }
 
+  /* ---------- مكتبة الصور والموسيقى ---------- */
+  const isVideoPhoto = photo => TolStore.isVideoPhoto(photo);
+
+  /* صورة أو فيديو حسب نوع الملف */
+  function mediaTag(photo, cls, controls) {
+    if (isVideoPhoto(photo)) {
+      return '<video class="' + (cls || '') + '" src="' + esc(photo) + '" playsinline preload="metadata"' +
+        (controls ? ' controls' : ' muted') + '></video>';
+    }
+    return '<img class="' + (cls || '') + '" src="' + esc(photo) + '" alt="" loading="lazy" />';
+  }
+
+  /* فلاتر المكتبة: شخص + سنة (البحث النصي في الـ HTML) */
+  function renderLibraryFilters(kind, state) {
+    const authors = [{ id: 'all', name: 'الكل' }].concat(cfg.allowedUsers);
+    $('#' + kind + '-filter-author').innerHTML = authors.map(a =>
+      '<button type="button" class="chip-opt' + (state.author === a.id ? ' is-on' : '') +
+      '" data-lib-author="' + a.id + '">' + a.name + '</button>').join('');
+
+    const years = TolStore.archiveYears().map(a => a.year);
+    const yearSel = $('#' + kind + '-filter-year');
+    yearSel.innerHTML = '<option value="0">كل السنين</option>' + years.map(y =>
+      '<option value="' + y + '">' + num(y) + '</option>').join('');
+    yearSel.value = String(state.year || 0);
+    yearSel.classList.toggle('is-on', !!state.year);
+  }
+
+  function renderPhotoLibrary(items, total) {
+    $('#photos-count').textContent = num(items.length) + ' صورة وفيديو';
+    if (!items.length) {
+      $('#photos-grid').innerHTML = '<div class="card empty-state library-empty">' + icon('camera', 'ic--lg') +
+        '<p>' + (total ? 'مفيش صورة مطابقة. جرّب كلمة أو تاريخ تاني.' : 'لسه مفيش صور مرفوعة. أول صورة هتتحط في خانة هتظهر هنا.') + '</p></div>';
+      return;
+    }
+    $('#photos-grid').innerHTML = items.map((it, i) => {
+      const u = TolStore.userById(it.authorId);
+      return '<button type="button" class="library-item" data-date="' + it.date + '" ' +
+        'style="animation-delay:' + (Math.min(i, 20) * 30) + 'ms" ' +
+        'title="' + esc(fmtFull(it.date)) + '">' +
+        '<span class="library-item__media">' + mediaTag(it.photo, 'library-item__thumb') +
+          (it.isVideo ? '<span class="library-item__badge">' + icon('spark', 'ic--sm') + 'فيديو</span>' : '') +
+        '</span>' +
+        '<span class="library-item__meta">' + avatar(u, 'avatar--sm') +
+          '<span class="library-item__text"><b>' + fmtFull(it.date) + '</b>' +
+          '<small>' + esc(u.name) + (it.note ? ' · ' + esc(it.note) : '') + '</small></span>' +
+        '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function renderMusicLibrary(items, total) {
+    $('#music-count').textContent = num(items.length) + ' أغنية';
+    if (!items.length) {
+      $('#music-list').innerHTML = '<div class="card empty-state library-empty">' + icon('music', 'ic--lg') +
+        '<p>' + (total ? 'مفيش أغنية مطابقة. جرّب كلمة أو تاريخ تاني.' : 'لسه مفيش موسيقى مرفوعة. أول أغنية هتتحط في خانة هتظهر هنا.') + '</p></div>';
+      return;
+    }
+    $('#music-list').innerHTML = items.map((it, i) => {
+      const u = TolStore.userById(it.authorId);
+      return '<button type="button" class="result library-song" data-date="' + it.date + '" ' +
+        'style="animation-delay:' + (Math.min(i, 20) * 30) + 'ms">' +
+        '<span class="library-song__ic">' + icon('music') + '</span>' +
+        '<span class="library-song__body">' +
+          '<b>' + esc(it.title || 'أغنية اليوم') + '</b>' +
+          '<small>' + fmtFull(it.date) + ' · ' + esc(u.name) +
+            (it.musicKind === 'file' ? ' · ملف مرفوع' : ' · لينك') + '</small>' +
+          (it.note ? '<span class="library-song__note">' + esc(it.note) + '</span>' : '') +
+        '</span>' +
+        avatar(u, 'avatar--sm') +
+      '</button>';
+    }).join('');
+  }
+
   /* ---------- مودال اليوم ---------- */
   function openDay(date, entries) {
     const body = $('#modal-body');
@@ -470,7 +550,7 @@ window.TolUI = (function () {
             '<span class="fact">' + icon('chart') + ' إنجاز ' + num(e.achievement || 0) + '/٥</span>' +
             '<span class="fact">' + icon(e.icon || 'heart') + ' ' + relLabel(e.relation) + '</span>' +
           '</div>' +
-          (e.photo ? '<div class="day-hero"><img src="' + e.photo + '" alt="" /></div>' : '') +
+          (e.photo ? '<div class="day-hero">' + mediaTag(e.photo, '', true) + '</div>' : '') +
           '<p class="day-note">' + (e.note || '—') + '</p>' +
           musicPlayer(music) +
         '</div>';
@@ -495,6 +575,7 @@ window.TolUI = (function () {
     $, el, num, fmtFull, fmtShort, fmtTime, fmtStamp, MONTHS, DAYS, face, icon, avatar, relLabel,
     renderAllowList, composerEditable, composerReadonly, renderFeed,
     renderArchive, renderStats, renderLine, renderDonut, renderBars, renderCalendar,
-    renderFilters, renderResults, openDay, closeModal, toast, musicEmbed, musicPlayer
+    renderFilters, renderResults, openDay, closeModal, toast, musicEmbed, musicPlayer,
+    renderLibraryFilters, renderPhotoLibrary, renderMusicLibrary
   };
 })();

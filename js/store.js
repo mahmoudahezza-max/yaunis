@@ -88,6 +88,55 @@ window.TolStore = (function () {
     });
   }
 
+  /* ---------- مكتبة الصور والموسيقى ---------- */
+  const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /* الصورة ممكن تكون فيديو لو الرابط/البيانات بتقول كده */
+  function isVideoPhoto(photo) {
+    const s = String(photo || '');
+    return /^data:video\//i.test(s) || /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(s);
+  }
+
+  /* كل الصور/الفيديوهات أو كل الموسيقى من كل الخانات وكل السنين، الأحدث الأول */
+  function libraryItems(kind) {
+    const items = [];
+    sortedDesc().forEach(e => {
+      if (kind === 'photos') {
+        if (e.photo) items.push({
+          kind: 'photos', date: e.date, authorId: e.authorId, entryId: e.id,
+          photo: e.photo, isVideo: isVideoPhoto(e.photo),
+          note: e.note || '', createdAt: e.createdAt || ''
+        });
+      } else if (e.music && e.music.url) {
+        items.push({
+          kind: 'music', date: e.date, authorId: e.authorId, entryId: e.id,
+          title: e.music.title || 'أغنية اليوم', url: e.music.url,
+          musicKind: e.music.kind || 'link',
+          note: e.note || '', createdAt: e.createdAt || ''
+        });
+      }
+    });
+    return items;
+  }
+
+  /* فلترة المكتبة: نص (نوت/عنوان/اسم/تاريخ) + شخص + سنة */
+  function filterLibrary(items, f) {
+    const q = String((f && f.q) || '').trim().toLowerCase()
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    return items.filter(it => {
+      if (f && f.author && f.author !== 'all' && it.authorId !== f.author) return false;
+      if (f && f.year && +it.date.slice(0, 4) !== f.year) return false;
+      if (!q) return true;
+      const d = parse(it.date);
+      const hay = [
+        it.note, it.title || '', it.url || '', userById(it.authorId).name,
+        it.date, String(d.getDate()), MONTHS_AR[d.getMonth()], String(d.getFullYear()),
+        it.isVideo ? 'فيديو' : (it.kind === 'photos' ? 'صورة' : 'موسيقى أغنية')
+      ].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
   /* ---------- إحصائيات السنة ---------- */
   function stats(year) {
     const rows = forYear(year);
@@ -171,6 +220,7 @@ window.TolStore = (function () {
 
   return {
     state, init, save, remove, byDate, mineToday, sortedDesc, forYear, filterEntries, stats, archiveYears, userById,
+    isVideoPhoto, libraryItems, filterLibrary,
     iso, parse
   };
 })();
