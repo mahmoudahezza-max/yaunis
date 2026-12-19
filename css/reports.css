@@ -1,0 +1,194 @@
+/* =========================================================
+   reports.css — شاشة التقارير + الطباعة
+   نفس توكنز التصميم، من غير أي تغيير في باقي الشاشات.
+   ========================================================= */
+
+/* شريط التحكم في الفترة */
+.report-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.report-bar__types { display: flex; gap: 6px; flex-wrap: wrap; }
+.report-bar__nav { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; flex-wrap: wrap; }
+.report-bar__title { font-family: var(--font-display); font-weight: 700; font-size: 15px; }
+.report-bar__nav .chip-opt:disabled { opacity: .4; cursor: default; }
+.report-print-btn { height: 40px; padding: 0 18px; }
+
+/* اختيار أحلى الأيام */
+.report-controls { margin-bottom: 24px; }
+.report-picker__tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.report-picker__list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px; max-height: 420px; overflow-y: auto; padding-inline-end: 2px;
+}
+.report-pick {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  padding: 10px 12px; cursor: pointer;
+  border: 1.5px solid var(--line); border-radius: var(--r-md);
+  background: var(--glass-soft);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.report-pick:hover { border-color: var(--line-2); }
+.report-pick.is-on { border-color: var(--rose); background: var(--rose-soft); }
+.report-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.report-pick__thumb {
+  width: 54px; height: 54px; flex: 0 0 54px; border-radius: 13px; overflow: hidden;
+  display: grid; place-items: center; background: var(--surface-3); color: var(--rose);
+}
+.report-pick__thumb img, .report-pick__thumb video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.report-pick__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.report-pick__body b { font-size: 13.5px; }
+.report-pick__body small { font-size: 11.5px; color: var(--ink-3); }
+.report-pick__note {
+  font-size: 12px; color: var(--ink-2); line-height: 1.6;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.report-pick__check {
+  width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center;
+  border-radius: 50%; border: 1.5px solid var(--line-2); color: transparent;
+  transition: all var(--dur) var(--ease);
+}
+.report-pick.is-on .report-pick__check { background: var(--rose); border-color: var(--rose); color: #fff; }
+.report-empty { font-size: 13.5px; color: var(--ink-3); line-height: 1.8; padding: 8px 0; }
+
+/* ورقة التقرير */
+.report-sheet {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-xl);
+  box-shadow: 0 30px 70px -38px rgba(90, 50, 40, .5), inset 0 1px 0 rgba(255,255,255,.85);
+  padding: clamp(22px, 4vw, 44px);
+}
+.report-cover { text-align: center; padding: 10px 0 26px; border-bottom: 1px dashed var(--line-2); }
+.report-cover__logo {
+  width: 108px; height: 108px; object-fit: contain; border-radius: 26px;
+  box-shadow: var(--shadow-md); margin-bottom: 14px;
+}
+.report-cover .eyebrow { margin-bottom: 6px; }
+.report-cover__title { font-size: clamp(26px, 4vw, 38px); letter-spacing: -.8px; }
+.report-cover__sub { font-size: 13.5px; color: var(--ink-3); margin-top: 8px; }
+.report-cover__names {
+  margin-top: 14px; font-family: var(--font-display); font-weight: 700;
+  font-size: 16px; color: var(--rose-deep);
+}
+.report-cover__names span { color: var(--rose); }
+
+.report-section { margin-top: 30px; }
+.report-section__title {
+  font-size: 18px; letter-spacing: -.4px; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.report-section__title::after {
+  content: ""; flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--line-2), transparent);
+}
+.report-section__title--sub { margin-top: 24px; }
+.report-stats { margin-bottom: 16px; }
+.report-people { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.report-person {
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface-2); padding: 16px;
+}
+.report-person__head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.report-person__head b { font-size: 15px; }
+.report-person__dot { width: 12px; height: 12px; border-radius: 50%; margin-inline-start: auto; }
+.report-person__nums {
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+  font-size: 12.5px; color: var(--ink-2);
+}
+.report-person__nums b { font-family: var(--font-display); font-size: 16px; color: var(--ink); }
+.report-line { margin-top: 16px; font-size: 13px; color: var(--ink-2); line-height: 1.9; }
+.report-legend { margin-bottom: 6px; }
+.report-grid { margin-bottom: 0; }
+.report-hrow__label { min-width: 64px; }
+.report-empty--sheet { text-align: center; padding: 34px 0 10px; }
+
+/* كروت الأيام المختارة */
+.report-day {
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface-2);
+  padding: 20px; margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.report-day__head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.report-day__no {
+  width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center;
+  border-radius: 50%; color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 17px;
+  background: linear-gradient(145deg, #D8797A, var(--rose-deep));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+}
+.report-day__head h4 { font-size: 17px; letter-spacing: -.3px; }
+.report-day__head p { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.report-day__entries { display: grid; grid-template-columns: 1fr; gap: 18px; }
+.report-day__entries.is-two { grid-template-columns: 1fr 1fr; }
+.report-entry { min-width: 0; }
+.report-entry__head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.report-entry__head b { font-size: 14px; }
+.report-entry__mood {
+  margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--ink-2);
+}
+.report-face { width: 24px; height: 24px; }
+.report-entry__photo {
+  border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.report-entry__photo img, .report-entry__photo video {
+  width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover;
+}
+.report-entry__note {
+  font-size: 14.5px; color: var(--ink-2); line-height: 1.95; white-space: pre-wrap;
+}
+.report-entry__facts {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px;
+  font-size: 12px; color: var(--ink-3); font-weight: 600;
+}
+.report-entry__facts span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.report-entry__song { color: var(--rose-deep); overflow-wrap: anywhere; }
+.report-foot {
+  margin-top: 30px; padding-top: 18px; text-align: center;
+  border-top: 1px dashed var(--line-2);
+  font-size: 12px; color: var(--ink-3);
+}
+
+@media (max-width: 720px) {
+  .report-bar__nav { margin-inline-start: 0; }
+  .report-picker__list { grid-template-columns: 1fr; max-height: 360px; }
+  .report-people, .report-day__entries.is-two { grid-template-columns: 1fr; }
+  .report-cover__logo { width: 88px; height: 88px; }
+  .report-day { padding: 16px; }
+  .tabbar__btn { padding: 6px 5px; font-size: 10px; }
+}
+
+/* ==================== الطباعة: A4 نضيف ==================== */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  body { overflow: visible; }
+  .orbs, .grain, .topbar, .tabbar, .modal, .toast,
+  #screen-login, #screen-denied,
+  #view-today, #view-search, #view-photos, #view-music, #view-year,
+  #view-reports .view-head, .report-bar, .report-controls {
+    display: none !important;
+  }
+  .shell { min-height: 0; }
+  .main { width: 100%; max-width: none; margin: 0; padding: 0; }
+  #view-reports { display: block !important; }
+  .report-sheet {
+    background: #fff; border: 0; border-radius: 0; box-shadow: none;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    padding: 0;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .report-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
+  .report-cover { break-inside: avoid; padding-top: 6mm; }
+  .report-section { break-inside: avoid; }
+  .report-days { break-inside: auto; }
+  .report-day { break-inside: avoid; box-shadow: none; }
+  .stat, .report-person { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .chart-line { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+}
