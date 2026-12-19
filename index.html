@@ -11,10 +11,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
 <link rel="apple-touch-icon" href="assets/icon-192.png" />
-<link rel="stylesheet" href="css/tokens.css?v=1797675324" />
-<link rel="stylesheet" href="css/base.css?v=1797675324" />
-<link rel="stylesheet" href="css/components.css?v=1797675324" />
-<link rel="stylesheet" href="css/screens.css?v=1797675324" />
+<link rel="stylesheet" href="css/tokens.css?v=1797696047" />
+<link rel="stylesheet" href="css/base.css?v=1797696047" />
+<link rel="stylesheet" href="css/components.css?v=1797696047" />
+<link rel="stylesheet" href="css/screens.css?v=1797696047" />
 </head>
 <body>
 
@@ -126,6 +126,8 @@
     <nav class="tabs" id="tabs">
       <button class="tab is-active" data-view="today" type="button">النهاردة</button>
       <button class="tab" data-view="search" type="button">كل الأيام</button>
+      <button class="tab" data-view="photos" type="button">مكتبة الصور</button>
+      <button class="tab" data-view="music" type="button">مكتبة الموسيقى</button>
       <button class="tab" data-view="year" type="button">السنة</button>
     </nav>
 
@@ -273,6 +275,66 @@
       <div class="results" id="results"></div>
     </section>
 
+    <!-- ---------- مكتبة الصور ---------- -->
+    <section id="view-photos" class="view" hidden>
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">كل الصور والفيديوهات</p>
+          <h2 class="view-title">مكتبة الصور</h2>
+        </div>
+        <div class="view-head__badges">
+          <span class="chip chip--ghost" id="photos-count">—</span>
+        </div>
+      </div>
+
+      <div class="card search-card">
+        <div class="search-bar">
+          <svg class="ic"><use href="#i-camera"/></svg>
+          <input id="photos-search-input" class="search-input" type="search"
+                 placeholder="دوّر بكلمة من النوت أو بالتاريخ، زي ديسمبر ٢٠٢٦…" />
+        </div>
+        <div class="filters">
+          <div class="filters__group" id="photos-filter-author"></div>
+          <label class="date-field">
+            <span class="date-field__label">السنة</span>
+            <select id="photos-filter-year" class="date-input"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="library-grid" id="photos-grid"></div>
+    </section>
+
+    <!-- ---------- مكتبة الموسيقى ---------- -->
+    <section id="view-music" class="view" hidden>
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">كل الأغاني</p>
+          <h2 class="view-title">مكتبة الموسيقى</h2>
+        </div>
+        <div class="view-head__badges">
+          <span class="chip chip--ghost" id="music-count">—</span>
+        </div>
+      </div>
+
+      <div class="card search-card">
+        <div class="search-bar">
+          <svg class="ic"><use href="#i-music"/></svg>
+          <input id="music-search-input" class="search-input" type="search"
+                 placeholder="دوّر باسم الأغنية أو كلمة من النوت أو بالتاريخ…" />
+        </div>
+        <div class="filters">
+          <div class="filters__group" id="music-filter-author"></div>
+          <label class="date-field">
+            <span class="date-field__label">السنة</span>
+            <select id="music-filter-year" class="date-input"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="library-list" id="music-list"></div>
+    </section>
+
   </main>
 
   <nav class="tabbar">
@@ -281,6 +343,12 @@
     </button>
     <button class="tabbar__btn" data-view="search" type="button">
       <svg class="ic"><use href="#i-star"/></svg><span>كل الأيام</span>
+    </button>
+    <button class="tabbar__btn" data-view="photos" type="button">
+      <svg class="ic"><use href="#i-camera"/></svg><span>الصور</span>
+    </button>
+    <button class="tabbar__btn" data-view="music" type="button">
+      <svg class="ic"><use href="#i-music"/></svg><span>الموسيقى</span>
     </button>
     <button class="tabbar__btn" data-view="year" type="button">
       <svg class="ic"><use href="#i-chart"/></svg><span>السنة</span>
@@ -302,11 +370,11 @@
 <div class="toast" id="toast" hidden></div>
 
 <!-- ============ سكربتات (بدون modules عشان تشتغل من file://) ============ -->
-<script src="js/config.js?v=1797675324"></script>
-<script src="js/api.server.js?v=1797675324"></script>
-<script src="js/store.js?v=1797675324"></script>
-<script src="js/charts.js?v=1797675324"></script>
-<script src="js/ui.js?v=1797675324"></script>
-<script src="js/app.js?v=1797675324"></script>
+<script src="js/config.js?v=1797696047"></script>
+<script src="js/api.server.js?v=1797696047"></script>
+<script src="js/store.js?v=1797696047"></script>
+<script src="js/charts.js?v=1797696047"></script>
+<script src="js/ui.js?v=1797696047"></script>
+<script src="js/app.js?v=1797696047"></script>
 </body>
 </html>
