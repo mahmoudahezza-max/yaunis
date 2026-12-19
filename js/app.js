@@ -326,8 +326,13 @@
     document.querySelectorAll('.brand__word').forEach(n => { n.textContent = cfg.appName; });
 
     UI.renderAllowList();
-    await S.init();
     wire();
+    try {
+      await S.init();
+    } catch (err) {
+      /* أي عطل في أول تحميل يرجع لشاشة الدخول، مش صفحة فاضية */
+      S.state.user = null;
+    }
 
     if (params.get('anim') === '0') document.body.classList.add('no-anim');
 

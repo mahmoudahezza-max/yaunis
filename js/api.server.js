@@ -21,9 +21,21 @@ window.TolApi = (function () {
   const setToken = t => { try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {} };
   const dropToken = () => { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
 
+  /* مهلة لأي طلب: من غيرها طلب معلّق يسيب الصفحة فاضية للأبد */
+  async function fetchWithTimeout(url, options, ms) {
+    if (!window.AbortController) return fetch(url, options);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms || 12000);
+    try {
+      return await fetch(url, Object.assign({}, options || {}, { signal: ctl.signal }));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function req(path, options) {
     const token = getToken();
-    const res = await fetch(BASE + path, Object.assign({}, options || {}, {
+    const res = await fetchWithTimeout(BASE + path, Object.assign({}, options || {}, {
       headers: Object.assign(
         { 'Content-Type': 'application/json' },
         token ? { 'Authorization': 'Bearer ' + token } : {},
@@ -75,7 +87,7 @@ window.TolApi = (function () {
     const key = ref.slice('media:'.length);
     if (blobCache[key]) return Promise.resolve(blobCache[key]);
     if (!blobPending[key]) {
-      blobPending[key] = fetch(BASE + '/media/' + encodeURIComponent(key), {
+      blobPending[key] = fetchWithTimeout(BASE + '/media/' + encodeURIComponent(key), {
         headers: { 'Authorization': 'Bearer ' + getToken() }
       }).then(res => {
         if (!res.ok) throw new Error('media_' + res.status);
@@ -119,10 +131,11 @@ window.TolApi = (function () {
     if (!gisReady) {
       gisReady = new Promise((resolve, reject) => {
         const s = document.createElement('script');
+        const timer = setTimeout(() => { gisReady = null; reject(new Error('gis_load_timeout')); }, 12000);
         s.src = 'https://accounts.google.com/gsi/client';
         s.async = true;
-        s.onload = resolve;
-        s.onerror = () => reject(new Error('gis_load_failed'));
+        s.onload = () => { clearTimeout(timer); resolve(); };
+        s.onerror = () => { clearTimeout(timer); gisReady = null; reject(new Error('gis_load_failed')); };
         document.head.appendChild(s);
       });
     }
@@ -185,7 +198,15 @@ window.TolApi = (function () {
 
     async listEntries() {
       if (!getToken()) return [];
-      return req('/entries');
+      try {
+        return await req('/entries');
+      } catch (err) {
+        /* توكن جوجل بيخلص بعد حوالي ساعة: من غير المسكة دي
+           أول تحميل بعد انتهائه يسيب الصفحة فاضية ومعلّقة.
+           نمسح التوكن المنتهي ونرجع لشاشة الدخول عادي. */
+        if (err.message === 'unauthorized') dropToken();
+        return [];
+      }
     },
 
     async saveEntry(entry) {
