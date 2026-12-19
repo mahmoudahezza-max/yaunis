@@ -158,8 +158,38 @@ window.TolUI = (function () {
     });
   }
 
+  /* مقطع أغنية من بحث المكتبة المجانية (لينك صوت مباشر) */
+  const isSongPreview = url => /audio-ssl\.itunes\.apple\.com|\.mzstatic\.com/i.test(String(url || ''));
+
+  /* نتايج بحث الأغاني جوا خانة الموسيقى */
+  function songSearchBlock(ss) {
+    ss = ss || {};
+    let body = '';
+    if (ss.status === 'loading') body = '<p class="song-search__msg">بيدوّر على الأغنية…</p>';
+    else if (ss.status === 'error') body = '<p class="song-search__msg">البحث ما اشتغلش، اتأكد من النت وجرّب تاني.</p>';
+    else if (ss.status === 'empty') body = '<p class="song-search__msg">مفيش نتيجة للاسم ده، جرّب اسم الأغنية أو المغني بشكل تاني.</p>';
+    else if (ss.results && ss.results.length) {
+      body = '<div class="song-results">' + ss.results.map((r, i) =>
+        '<div class="song-result">' +
+          (r.artwork ? '<img class="song-result__cover" src="' + esc(r.artwork) + '" alt="" loading="lazy" />'
+                     : '<span class="song-result__cover song-result__cover--empty">' + icon('music') + '</span>') +
+          '<span class="song-result__body"><b>' + esc(r.title) + '</b><small>' + esc(r.artist) + '</small></span>' +
+          '<button type="button" class="chip-opt song-result__btn" data-act="song-preview" data-i="' + i + '">' +
+            (ss.playing === i ? 'وقّف' : 'اسمع') + '</button>' +
+          '<button type="button" class="chip-opt song-result__btn song-result__pick" data-act="song-pick" data-i="' + i + '">اختارها</button>' +
+        '</div>').join('') + '</div>' +
+        '<p class="song-search__msg">اللي بيتحط في الخانة مقطع حوالي ٣٠ ثانية من الأغنية.</p>';
+    }
+    return '<div class="song-search">' +
+      '<div class="music__row">' +
+        '<input class="input" data-field="songQuery" placeholder="دوّر على أغنية أو مغني…" value="' + esc(ss.q || '') + '" />' +
+        '<button type="button" class="chip-opt song-search__go" data-act="song-search">دوّر</button>' +
+      '</div>' + body +
+    '</div>';
+  }
+
   /* ---------- كارت الخانة (قابل للكتابة) ---------- */
-  function composerEditable(user, draft, entry) {
+  function composerEditable(user, draft, entry, songSearch) {
     const state = entry
       ? '<span class="chip chip--rose">هتتعدل · ' + fmtTime(entry.createdAt) + '</span>'
       : '<span class="chip chip--ghost">جديدة</span>';
@@ -229,10 +259,11 @@ window.TolUI = (function () {
         '<label class="field__label">موسيقى اليوم</label>' +
         '<div class="music">' +
           '<div class="music__row">' +
-            '<input class="input" data-field="musicLink" placeholder="حط لينك الأغنية (يوتيوب/سبوتيفاي)…" value="' + (music.kind === 'link' ? (music.url || '') : '') + '" />' +
+            '<input class="input" data-field="musicLink" placeholder="حط لينك الأغنية (يوتيوب/سبوتيفاي)…" value="' + (music.kind === 'link' && !isSongPreview(music.url) ? (music.url || '') : '') + '" />' +
             '<button type="button" class="icon-btn icon-btn--music" data-act="music-pick" title="ارفع ملف صوتي">' + icon('music') + '</button>' +
           '</div>' +
           '<input type="file" accept="audio/*" data-input="musicFile" hidden />' +
+          songSearchBlock(songSearch) +
           musicPreview +
           (music.url ? '<button type="button" class="link-btn" data-act="music-clear">شيل الأغنية</button>' : '') +
         '</div>' +

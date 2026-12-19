@@ -24,6 +24,48 @@
     music: { q: '', author: 'all', year: 0 }
   };
 
+  /* بحث الأغاني المجاني (iTunes Search API، من غير مفتاح) */
+  const songSearch = { q: '', results: [], status: '', playing: -1 };
+  let previewAudio = null;
+  function stopPreview() {
+    if (previewAudio) { previewAudio.pause(); previewAudio = null; }
+    songSearch.playing = -1;
+  }
+  /* تحويل رد البحث لنتايج بسيطة، ونتجاهل أي نتيجة من غير مقطع صوتي */
+  function parseSongResults(data) {
+    const rows = (data && Array.isArray(data.results)) ? data.results : [];
+    return rows.filter(r => r && r.previewUrl && r.trackName).map(r => ({
+      title: String(r.trackName),
+      artist: String(r.artistName || ''),
+      artwork: String(r.artworkUrl100 || ''),
+      previewUrl: String(r.previewUrl)
+    })).slice(0, 20);
+  }
+  async function searchSongs(userId) {
+    const q = songSearch.q.trim();
+    if (!q) { UI.toast('اكتب اسم الأغنية أو المغني الأول'); return; }
+    stopPreview();
+    songSearch.status = 'loading'; songSearch.results = [];
+    renderToday();
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(q) +
+        '&media=music&entity=song&limit=20&country=EG';
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('bad_status');
+      songSearch.results = parseSongResults(await res.json());
+      songSearch.status = songSearch.results.length ? 'done' : 'empty';
+    } catch (err) {
+      songSearch.results = [];
+      songSearch.status = 'error';
+    }
+    renderToday();
+    const input = document.querySelector('.composer[data-user="' + userId + '"] [data-field="songQuery"]');
+    if (input) input.focus();
+  }
+
   function emptyDraft() {
     return { mood: 0, achievement: 0, relation: '', note: '', icon: '', photo: null, music: { kind: 'link', url: '', title: '' } };
   }
@@ -51,6 +93,7 @@
   function showApp() { $('#screen-login').hidden = true; $('#screen-denied').hidden = true; $('#app-shell').hidden = false; }
 
   function setView(view) {
+    stopPreview();
     S.state.view = view;
     $('#view-today').hidden = view !== 'today';
     $('#view-search').hidden = view !== 'search';
@@ -100,7 +143,7 @@
           draft.photo = entry.photo || null;
           draft.music = entry.music || { kind: 'link', url: '', title: '' };
         }
-        return UI.composerEditable(u, draft, entry);
+        return UI.composerEditable(u, draft, entry, songSearch);
       }
       return UI.composerReadonly(u, entry);
     }).join('');
@@ -131,7 +174,28 @@
     else if (a === 'paste-focus') { act.focus(); }
     else if (a === 'paste-clipboard') { pasteFromClipboard(user); }
     else if (a === 'music-pick') { card.querySelector('[data-input="musicFile"]').click(); }
-    else if (a === 'music-clear') { draft.music = { kind: 'link', url: '', title: '' }; renderToday(); }
+    else if (a === 'music-clear') { stopPreview(); draft.music = { kind: 'link', url: '', title: '' }; renderToday(); }
+    else if (a === 'song-search') { searchSongs(user); }
+    else if (a === 'song-preview') {
+      const i = +act.dataset.i;
+      const r = songSearch.results[i];
+      if (!r) return;
+      if (songSearch.playing === i) { stopPreview(); renderToday(); return; }
+      stopPreview();
+      previewAudio = new Audio(r.previewUrl);
+      songSearch.playing = i;
+      previewAudio.addEventListener('ended', () => { stopPreview(); renderToday(); });
+      previewAudio.play().catch(() => { stopPreview(); UI.toast('المقطع ما اشتغلش، جرّب تاني'); renderToday(); });
+      renderToday();
+    }
+    else if (a === 'song-pick') {
+      const r = songSearch.results[+act.dataset.i];
+      if (!r) return;
+      stopPreview();
+      draft.music = { kind: 'link', url: r.previewUrl, title: (r.title + (r.artist ? ' - ' + r.artist : '')).slice(0, 200) };
+      renderToday();
+      UI.toast('اخترت «' + r.title + '»، احفظ خانتك لما تخلص');
+    }
     else if (a === 'save') { saveEntry(user); }
   }
 
@@ -145,6 +209,8 @@
       draft.note = ev.target.value;
       const c = card.querySelector('[data-field="note-count"]');
       if (c) c.textContent = UI.num(ev.target.value.length);
+    } else if (field === 'songQuery') {
+      songSearch.q = ev.target.value;
     } else if (field === 'musicLink') {
       const v = ev.target.value.trim();
       draft.music = v ? { kind: 'link', url: v, title: musicTitle(v) } : { kind: 'link', url: '', title: '' };
@@ -323,6 +389,7 @@
   }
 
   async function onLogout() {
+    stopPreview();
     await window.TolApi.clearSession();
     S.state.user = null;
     S.state.drafts = {};
@@ -346,6 +413,12 @@
     comp.addEventListener('paste', onComposerPaste);
     /* صندوق اللصق للصق بس، مش للكتابة */
     comp.addEventListener('keydown', ev => {
+      if (ev.target.dataset && ev.target.dataset.field === 'songQuery' && ev.key === 'Enter') {
+        ev.preventDefault();
+        const card = composerOf(ev.target);
+        if (isEditable(card)) searchSongs(card.dataset.user);
+        return;
+      }
       if (!(ev.target.closest && ev.target.closest('.paste-box'))) return;
       const pasteKey = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'v';
       if (!pasteKey && ev.key !== 'Tab') ev.preventDefault();
