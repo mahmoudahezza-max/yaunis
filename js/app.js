@@ -217,14 +217,15 @@
     }
   }
 
-  /* اسم بسيط من لينك الأغنية */
+  /* اسم الأغنية من اللينك بنفس اشتقاق العرض، عشان ما يتحفظش اسم موقع */
   function musicTitle(url) {
-    try {
-      const u = new URL(url);
-      if (u.hostname.indexOf('youtu') >= 0) return 'أغنية يوتيوب';
-      if (u.hostname.indexOf('spotify') >= 0) return 'أغنية سبوتيفاي';
-      return u.hostname.replace('www.', '');
-    } catch (err) { return 'أغنية اليوم'; }
+    return S.musicDisplayTitle({ kind: 'link', url: url, title: '' });
+  }
+
+  /* فتح كارت اليوم بدوسة: نوقف مقطع البحث الأول، والأغنية تشتغل على طول */
+  function openDayCard(date) {
+    stopPreview();
+    UI.openDay(date, S.byDate(date));
   }
 
   function onComposerChange(ev) {
@@ -357,7 +358,7 @@
     UI.renderLine(s);
     UI.renderDonut(s);
     UI.renderBars(s);
-    UI.renderCalendar(year, s, date => UI.openDay(date, S.byDate(date)));
+    UI.renderCalendar(year, s, date => openDayCard(date));
   }
 
   /* ===================== الدخول ===================== */
@@ -426,12 +427,12 @@
 
     $('#feed').addEventListener('click', ev => {
       const card = ev.target.closest('[data-date]');
-      if (card) UI.openDay(card.dataset.date, S.byDate(card.dataset.date));
+      if (card) openDayCard(card.dataset.date);
     });
 
     $('#results').addEventListener('click', ev => {
       const card = ev.target.closest('[data-date]');
-      if (card) UI.openDay(card.dataset.date, S.byDate(card.dataset.date));
+      if (card) openDayCard(card.dataset.date);
     });
 
     /* المكتبة: بحث وفلاتر وفتح كارت اليوم */
@@ -449,7 +450,7 @@
       });
       $('#' + (kind === 'photos' ? 'photos-grid' : 'music-list')).addEventListener('click', ev => {
         const card = ev.target.closest('[data-date]');
-        if (card) UI.openDay(card.dataset.date, S.byDate(card.dataset.date));
+        if (card) openDayCard(card.dataset.date);
       });
     });
 
@@ -515,7 +516,7 @@
     else if (forcedView === 'day') {
       setView('today');
       const date = forcedDate || todayISO();
-      UI.openDay(date, S.byDate(date));
+      UI.openDay(date, S.byDate(date), { autoplay: false });
     } else if (forcedView === 'login') showLogin();
     else setView('today');
   }

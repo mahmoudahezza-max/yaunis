@@ -119,27 +119,38 @@ window.TolUI = (function () {
     return null;
   }
 
-  /* عرض الموسيقى في أي مكان: ملف مرفوع، أو مشغّل مضمّن، أو رابط خارجي أخير */
-  function musicPlayer(music) {
+  /* عرض الموسيقى في أي مكان: ملف مرفوع، أو مشغّل مضمّن، أو رابط خارجي أخير.
+     opts.autoplay: الكارت لسه مفتوح بدوسة، فنشغّل الأغنية على طول. */
+  function musicPlayer(music, opts) {
     if (!music || !music.url) return '';
+    const autoplay = !!(opts && opts.autoplay);
+    const displayTitle = TolStore.musicDisplayTitle(music);
+    const title = esc(displayTitle);
+    const head = '<p class="music__title">' + icon('music', 'ic--sm') + title + '</p>';
     if (music.kind === 'file') {
-      return '<audio class="audio" controls src="' + esc(music.url) + '"></audio>';
+      return head + '<audio class="audio" controls preload="' + (autoplay ? 'auto' : 'metadata') + '"' +
+        (autoplay ? ' data-autoplay="1"' : '') + ' src="' + esc(music.url) + '"></audio>';
     }
-    const title = esc(music.title || 'أغنية اليوم');
     const emb = musicEmbed(music.url);
     if (!emb) {
       let href = '#';
       try { const u = new URL(String(music.url).trim()); if (u.protocol === 'https:' || u.protocol === 'http:') href = u.href; } catch (e) {}
       return '<a class="music__link" href="' + esc(href) + '" target="_blank" rel="noopener">' +
-        icon('music', 'ic--sm') + esc(music.title || music.url) + '</a>';
+        icon('music', 'ic--sm') + title + '</a>';
     }
-    const head = '<p class="music__title">' + icon('music', 'ic--sm') + title + '</p>';
     if (emb.kind === 'audio') {
-      return head + '<audio class="audio" controls preload="none" src="' + esc(emb.src) + '"></audio>';
+      return head + '<audio class="audio" controls preload="' + (autoplay ? 'auto' : 'none') + '"' +
+        (autoplay ? ' data-autoplay="1"' : '') + ' src="' + esc(emb.src) + '"></audio>';
+    }
+    let src = emb.src;
+    if (autoplay) {
+      if (emb.kind === 'youtube') src += (src.indexOf('?') >= 0 ? '&' : '?') + 'autoplay=1&rel=0';
+      else if (emb.kind === 'spotify') src += (src.indexOf('?') >= 0 ? '&' : '?') + 'autoplay=1';
+      else if (emb.kind === 'soundcloud') src = src.replace('auto_play=false', 'auto_play=true');
     }
     return head +
       '<div class="music__embed music__embed--' + emb.kind + '">' +
-        '<iframe src="' + esc(emb.src) + '" title="' + title + '" loading="lazy" ' +
+        '<iframe src="' + esc(src) + '" title="' + title + '"' + (autoplay ? '' : ' loading="lazy"') + ' ' +
         'allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowfullscreen ' +
         'referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
       '</div>';
@@ -234,8 +245,6 @@ window.TolUI = (function () {
         '<div class="field__count"><span data-field="note-count">' + num((draft.note || '').length) + '</span> حرف من ' + num(cfg.limits.noteMax) + '</div>' +
       '</div>' +
 
-      '<div class="field"><label class="field__label">أيقونة اليوم</label><div class="icons">' + icons + '</div></div>' +
-
       '<div class="field">' +
         '<label class="field__label">صورة اليوم</label>' +
         '<div class="uploader">' +
@@ -255,19 +264,29 @@ window.TolUI = (function () {
         '<button type="button" class="link-btn paste-btn" data-act="paste-clipboard">الصق من الحافظة على طول</button>' +
       '</div>' +
 
-      '<div class="field">' +
-        '<label class="field__label">موسيقى اليوم</label>' +
-        '<div class="music">' +
-          '<div class="music__row">' +
-            '<input class="input" data-field="musicLink" placeholder="حط لينك الأغنية (يوتيوب/سبوتيفاي)…" value="' + (music.kind === 'link' && !isSongPreview(music.url) ? (music.url || '') : '') + '" />' +
-            '<button type="button" class="icon-btn icon-btn--music" data-act="music-pick" title="ارفع ملف صوتي">' + icon('music') + '</button>' +
+      /* موسيقى اليوم جوا الكارت نفسه، بعد الصورة على طول: بحث الأول، وبعده اللينك والرفع */
+      '<div class="field field--music">' +
+        '<div class="music-panel">' +
+          '<div class="music-panel__head">' +
+            '<span class="music-panel__ic">' + icon('music') + '</span>' +
+            '<span class="music-panel__titles"><b>موسيقى اليوم</b>' +
+            '<small>دوّر على أغنية وحطها في كارتك، هتشتغل أول ما الكارت يتفتح</small></span>' +
           '</div>' +
-          '<input type="file" accept="audio/*" data-input="musicFile" hidden />' +
-          songSearchBlock(songSearch) +
-          musicPreview +
-          (music.url ? '<button type="button" class="link-btn" data-act="music-clear">شيل الأغنية</button>' : '') +
+          '<div class="music">' +
+            songSearchBlock(songSearch) +
+            '<p class="music-panel__or">أو حط لينك الأغنية، أو ارفع ملف صوتي من عندك</p>' +
+            '<div class="music__row">' +
+              '<input class="input" data-field="musicLink" placeholder="حط لينك الأغنية (يوتيوب/سبوتيفاي)…" value="' + (music.kind === 'link' && !isSongPreview(music.url) ? (music.url || '') : '') + '" />' +
+              '<button type="button" class="icon-btn icon-btn--music" data-act="music-pick" title="ارفع ملف صوتي">' + icon('music') + '</button>' +
+            '</div>' +
+            '<input type="file" accept="audio/*" data-input="musicFile" hidden />' +
+            musicPreview +
+            (music.url ? '<button type="button" class="link-btn" data-act="music-clear">شيل الأغنية</button>' : '') +
+          '</div>' +
         '</div>' +
       '</div>' +
+
+      '<div class="field"><label class="field__label">أيقونة اليوم</label><div class="icons">' + icons + '</div></div>' +
 
       '<footer class="card__foot">' +
         '<div class="author-note">' + avatar(user, 'avatar--sm') + '<span>' + user.name + '</span></div>' +
@@ -479,7 +498,7 @@ window.TolUI = (function () {
         '<p class="result__note">' + (e.note || '—') + '</p>' +
         '<div class="result__meta">' +
           '<span>' + relLabel(e.relation) + '</span>' +
-          (music.url ? '<span>' + icon('music', 'ic--sm') + (music.title || 'أغنية') + '</span>' : '') +
+          (music.url ? '<span>' + icon('music', 'ic--sm') + esc(TolStore.musicDisplayTitle(music)) + '</span>' : '') +
           (e.photo ? '<span>' + icon('camera', 'ic--sm') + 'صورة</span>' : '') +
         '</div>' +
       '</button>';
@@ -545,22 +564,29 @@ window.TolUI = (function () {
     }
     $('#music-list').innerHTML = items.map((it, i) => {
       const u = TolStore.userById(it.authorId);
-      return '<button type="button" class="result library-song" data-date="' + it.date + '" ' +
-        'style="animation-delay:' + (Math.min(i, 20) * 30) + 'ms">' +
+      return '<button type="button" class="library-song" data-date="' + it.date + '" ' +
+        'style="animation-delay:' + (Math.min(i, 20) * 30) + 'ms" ' +
+        'title="' + esc(it.title) + ' · ' + esc(fmtFull(it.date)) + '">' +
         '<span class="library-song__ic">' + icon('music') + '</span>' +
         '<span class="library-song__body">' +
-          '<b>' + esc(it.title || 'أغنية اليوم') + '</b>' +
-          '<small>' + fmtFull(it.date) + ' · ' + esc(u.name) +
-            (it.musicKind === 'file' ? ' · ملف مرفوع' : ' · لينك') + '</small>' +
+          '<b class="library-song__title">' + esc(it.title) + '</b>' +
+          '<span class="library-song__meta">' + avatar(u, 'avatar--sm') +
+            '<span>' + esc(u.name) + ' · ' + fmtFull(it.date) + '</span>' +
+            (it.source ? '<span class="library-song__source">' + esc(it.source) + '</span>' : '') +
+          '</span>' +
           (it.note ? '<span class="library-song__note">' + esc(it.note) + '</span>' : '') +
         '</span>' +
-        avatar(u, 'avatar--sm') +
+        '<span class="library-song__open">' + icon('spark', 'ic--sm') + 'افتح الكارت</span>' +
       '</button>';
     }).join('');
   }
 
   /* ---------- مودال اليوم ---------- */
-  function openDay(date, entries) {
+  /* opts.autoplay افتراضياً شغال لأن الفتح بييجي من دوسة؛
+     بنقفله بس لو الكارت اتفتح من تحميل الصفحة على طول */
+  function openDay(date, entries, opts) {
+    const autoplay = !opts || opts.autoplay !== false;
+    let autoplayUsed = false;
     const body = $('#modal-body');
     let html = '<p class="eyebrow">' + fmtFull(date) + '</p>';
 
@@ -583,15 +609,38 @@ window.TolUI = (function () {
           '</div>' +
           (e.photo ? '<div class="day-hero">' + mediaTag(e.photo, '', true) + '</div>' : '') +
           '<p class="day-note">' + (e.note || '—') + '</p>' +
-          musicPlayer(music) +
+          musicPlayer(music, { autoplay: autoplay && !autoplayUsed && !!(music && music.url) }) +
         '</div>';
+      if (music && music.url) autoplayUsed = true;
     });
 
     body.innerHTML = html;
     $('#day-modal').hidden = false;
+
+    /* أغنية واحدة بس في المرة: أي صوت يشتغل يوقف الباقي */
+    const audios = Array.prototype.slice.call(body.querySelectorAll('audio'));
+    audios.forEach(a => a.addEventListener('play', () => {
+      audios.forEach(other => { if (other !== a && !other.paused) other.pause(); });
+    }));
+
+    /* تشغيل تلقائي لأول أغنية في الكارت، ولو المتصفح منعها الكنترولز موجودة */
+    if (autoplay) {
+      const first = body.querySelector('audio[data-autoplay="1"]');
+      if (first) {
+        const p = first.play();
+        if (p && p.catch) p.catch(() => {});
+      }
+    }
   }
 
-  function closeModal() { $('#day-modal').hidden = true; }
+  function closeModal() {
+    const body = $('#modal-body');
+    if (body) {
+      body.querySelectorAll('audio, video').forEach(m => { try { m.pause(); } catch (e) {} });
+      body.innerHTML = '';
+    }
+    $('#day-modal').hidden = true;
+  }
 
   let toastTimer = null;
   function toast(msg) {

@@ -82,7 +82,7 @@ window.TolStore = (function () {
       if (f.month && +e.date.slice(5, 7) !== f.month) return false;
       if (!q) return true;
       const rel = (cfg.relations.find(r => r.id === e.relation) || {}).label || '';
-      const hay = [e.note, (e.music && e.music.title) || '', (e.music && e.music.url) || '',
+      const hay = [e.note, e.music ? musicDisplayTitle(e.music) : '', (e.music && e.music.title) || '',
                    rel, e.date].join(' ').toLowerCase();
       return hay.indexOf(q) >= 0;
     });
@@ -95,6 +95,67 @@ window.TolStore = (function () {
   function isVideoPhoto(photo) {
     const s = String(photo || '');
     return /^data:video\//i.test(s) || /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(s);
+  }
+
+  /* اسم الأغنية اللي يظهر للناس: العنوان المحفوظ لو حقيقي، وإلا نشتقه من اللينك.
+     عمرنا ما نعرض لينك خام ولا كلمة «لينك» ولا اسم موقع لوحده. */
+  const GENERIC_TITLES = ['أغنية اليوم', 'أغنية يوتيوب', 'أغنية سبوتيفاي', 'أغنية', 'لينك', 'موسيقى'];
+  function prettySlug(s) {
+    let t = String(s || '');
+    try { t = decodeURIComponent(t); } catch (e) {}
+    return t.replace(/\.(mp3|m4a|ogg|wav|flac|aac)$/i, '')
+      .replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function musicDisplayTitle(music) {
+    if (!music) return 'أغنية اليوم';
+    const rawTitle = String(music.title || '').trim();
+    const url = String(music.url || '').trim();
+    /* عنوان محفوظ حقيقي (مش عام، ومش لينك، ومش اسم موقع) */
+    if (rawTitle && GENERIC_TITLES.indexOf(rawTitle) < 0 &&
+        !/^https?:\/\//i.test(rawTitle) &&
+        !(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(rawTitle) &&
+          !/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(rawTitle))) {
+      /* اسم ملف يتنضف، والعنوان الحقيقي يفضل زي ما هو بشرطته */
+      return /\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(rawTitle)
+        ? (prettySlug(rawTitle) || rawTitle) : rawTitle;
+    }
+    if (/^data:/i.test(url)) return 'أغنية مرفوعة';
+    let u = null;
+    try { u = new URL(url); } catch (e) {}
+    if (!u) return rawTitle && GENERIC_TITLES.indexOf(rawTitle) < 0 ? rawTitle : 'أغنية اليوم';
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const parts = u.pathname.split('/').filter(Boolean);
+    /* ملف صوتي مباشر: اسم الملف من غير الامتداد */
+    if (/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(u.pathname)) {
+      const name = prettySlug(parts[parts.length - 1] || '');
+      /* مقاطع بحث الأغاني أسماء ملفاتها أرقام، فالعنوان المحفوظ هو الاسم الحقيقي */
+      if (name && !/^\d+$/.test(name)) return name;
+      return rawTitle || 'أغنية اليوم';
+    }
+    if (host === 'soundcloud.com' || host === 'm.soundcloud.com') {
+      const name = parts.map(prettySlug).filter(Boolean).join(' - ');
+      if (name) return name;
+    }
+    if (host === 'youtu.be' || /(^|\.)youtube\.com$/.test(host)) return 'أغنية يوتيوب';
+    if (host === 'open.spotify.com' || /(^|\.)spotify\.com$/.test(host)) return 'أغنية سبوتيفاي';
+    /* أي موقع تاني: آخر جزء مفهوم من المسار، وإلا اسم عام نضيف */
+    const last = prettySlug(parts[parts.length - 1] || '');
+    if (last && last.length > 2 && !/^\d+$/.test(last)) return last;
+    return 'أغنية اليوم';
+  }
+
+  /* مصدر الأغنية كلمة صغيرة للعرض، من غير «لينك» */
+  function musicSourceLabel(music) {
+    if (!music || !music.url) return '';
+    if (music.kind === 'file' || /^data:/i.test(music.url)) return 'ملف مرفوع';
+    let host = '';
+    try { host = new URL(music.url).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) {}
+    if (/audio-ssl\.itunes\.apple\.com|\.mzstatic\.com/i.test(music.url)) return 'مقطع أغنية';
+    if (host === 'youtu.be' || /(^|\.)youtube\.com$/.test(host)) return 'يوتيوب';
+    if (/(^|\.)spotify\.com$/.test(host)) return 'سبوتيفاي';
+    if (/(^|\.)soundcloud\.com$/.test(host)) return 'ساوندكلاود';
+    if (/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(music.url)) return 'ملف صوتي';
+    return 'أغنية';
   }
 
   /* كل الصور/الفيديوهات أو كل الموسيقى من كل الخانات وكل السنين، الأحدث الأول */
@@ -110,7 +171,8 @@ window.TolStore = (function () {
       } else if (e.music && e.music.url) {
         items.push({
           kind: 'music', date: e.date, authorId: e.authorId, entryId: e.id,
-          title: e.music.title || 'أغنية اليوم', url: e.music.url,
+          title: musicDisplayTitle(e.music), url: e.music.url,
+          source: musicSourceLabel(e.music),
           musicKind: e.music.kind || 'link',
           note: e.note || '', createdAt: e.createdAt || ''
         });
@@ -220,7 +282,7 @@ window.TolStore = (function () {
 
   return {
     state, init, save, remove, byDate, mineToday, sortedDesc, forYear, filterEntries, stats, archiveYears, userById,
-    isVideoPhoto, libraryItems, filterLibrary,
+    isVideoPhoto, libraryItems, filterLibrary, musicDisplayTitle, musicSourceLabel,
     iso, parse
   };
 })();
