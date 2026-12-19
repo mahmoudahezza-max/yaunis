@@ -164,31 +164,142 @@
   .tabbar__btn { padding: 6px 5px; font-size: 10px; }
 }
 
-/* ==================== الطباعة: A4 نضيف ==================== */
+/* ==================== الطباعة: A4 نضيف ومتسنتر ====================
+   سبب الكسر القديم: شبكات الإحصائيات/الرسومات أعمدتها 1fr من غير
+   minmax(0,1fr)، فالمحتوى العريض وسّعها بره عرض الصفحة، ومع RTL
+   القص ظهر على الشمال والمحتوى اتزق لليمين. هنا بنصفّر الحاويات
+   وبنقفل كل شبكة جوه عرض الطباعة. */
 @media print {
-  @page { size: A4; margin: 12mm; }
-  html, body { background: #fff !important; }
-  body { overflow: visible; }
-  .orbs, .grain, .topbar, .tabbar, .modal, .toast,
+  @page { size: A4 portrait; margin: 12mm; }
+
+  html, body {
+    width: 100% !important; height: auto !important;
+    margin: 0 !important; padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .orbs, .grain, .topbar, .tabbar, .modal, .toast, .sprite,
   #screen-login, #screen-denied,
   #view-today, #view-search, #view-photos, #view-music, #view-year,
   #view-reports .view-head, .report-bar, .report-controls {
     display: none !important;
   }
-  .shell { min-height: 0; }
-  .main { width: 100%; max-width: none; margin: 0; padding: 0; }
-  #view-reports { display: block !important; }
-  .report-sheet {
-    background: #fff; border: 0; border-radius: 0; box-shadow: none;
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-    padding: 0;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+
+  /* تصفير هيكل التطبيق: مفيش flex ولا عرض ثابت ولا إزاحة */
+  .shell {
+    display: block !important; position: static !important;
+    width: 100% !important; min-height: 0 !important;
+    margin: 0 !important; padding: 0 !important;
   }
-  .report-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; }
-  .report-cover { break-inside: avoid; padding-top: 6mm; }
-  .report-section { break-inside: avoid; }
-  .report-days { break-inside: auto; }
-  .report-day { break-inside: avoid; box-shadow: none; }
-  .stat, .report-person { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .main {
+    display: block !important; position: static !important;
+    width: 100% !important; max-width: 186mm !important;
+    margin: 0 auto !important; padding: 0 !important;
+    float: none !important; transform: none !important;
+  }
+  #view-reports, #report-body {
+    display: block !important; position: static !important;
+    width: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; padding: 0 !important;
+    transform: none !important;
+  }
+
+  .report-sheet {
+    width: 100% !important; max-width: 100% !important;
+    margin: 0 auto !important; padding: 0 !important;
+    background: #fff !important; border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  .report-sheet *, .report-sheet *::before, .report-sheet *::after {
+    box-sizing: border-box !important;
+    min-width: 0 !important; max-width: 100% !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    animation: none !important; transition: none !important;
+    transform: none !important;
+  }
+
+  /* الغلاف متسنتر */
+  .report-cover {
+    text-align: center !important; break-inside: avoid;
+    padding: 4mm 0 7mm !important; margin: 0 auto !important;
+  }
+  .report-cover__logo {
+    display: block !important; margin: 0 auto 4mm !important;
+    width: 26mm !important; height: 26mm !important;
+  }
+  .report-cover__title { font-size: 26pt !important; text-align: center !important; }
+  .report-cover .eyebrow, .report-cover__sub, .report-cover__names {
+    text-align: center !important;
+  }
+
+  .report-section { margin-top: 8mm !important; }
+  .report-section__title { font-size: 14pt !important; margin-bottom: 4mm !important; }
+
+  /* الإحصائيات: ٤ أعمدة مقفولة جوه الصفحة */
+  .stats, .report-stats {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 3mm !important; width: 100% !important; margin-bottom: 4mm !important;
+  }
+  .stat {
+    padding: 3.5mm !important; overflow: hidden !important;
+    box-shadow: none !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important; break-inside: avoid;
+  }
+  .stat__label { font-size: 8.5pt !important; }
+  .stat__value { font-size: 18pt !important; letter-spacing: 0 !important; }
+  .stat__sub { font-size: 8.5pt !important; }
+
+  .report-people {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 3.5mm !important; width: 100% !important;
+  }
+  .report-person { padding: 4mm !important; break-inside: avoid; box-shadow: none !important; }
+  .report-person__nums { gap: 1.5mm 5mm !important; font-size: 9.5pt !important; }
+  .report-line { font-size: 10pt !important; line-height: 1.8 !important; }
+
+  /* الرسومات بعرض الصفحة كله */
+  .chart-card { margin-bottom: 5mm !important; break-inside: avoid; box-shadow: none !important; }
+  .chart, .chart svg {
+    display: block !important; width: 100% !important; max-width: 100% !important;
+    height: auto !important; overflow: hidden !important; margin: 0 auto !important;
+  }
   .chart-line { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+  .year-grid, .report-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4mm !important; width: 100% !important; margin-bottom: 0 !important;
+  }
+  .donut-wrap { gap: 5mm !important; align-items: center !important; }
+  .donut-wrap svg { flex: 0 0 auto !important; }
+  .donut-legend { flex: 1 1 0 !important; min-width: 0 !important; }
+  .hrow { min-width: 0 !important; }
+  .hrow__label { min-width: 0 !important; }
+  .report-hrow__label { min-width: 0 !important; }
+
+  /* كروت الأيام */
+  .report-days { break-inside: auto; }
+  .report-day {
+    width: 100% !important; padding: 5mm !important; margin-bottom: 4mm !important;
+    break-inside: avoid; page-break-inside: avoid; box-shadow: none !important;
+  }
+  .report-day__entries, .report-day__entries.is-two {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5mm !important; width: 100% !important;
+  }
+  .report-day__entries:not(.is-two) { grid-template-columns: minmax(0, 1fr) !important; }
+  .report-entry { min-width: 0 !important; overflow-wrap: break-word !important; }
+  .report-entry__photo img, .report-entry__photo video {
+    width: 100% !important; max-width: 100% !important; height: auto !important;
+  }
+  .report-entry__note { font-size: 11pt !important; overflow-wrap: break-word !important; }
+  .report-foot { margin-top: 8mm !important; text-align: center !important; }
+
+  img, svg, video { max-width: 100% !important; }
 }
