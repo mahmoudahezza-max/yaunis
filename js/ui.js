@@ -564,7 +564,7 @@ window.TolUI = (function () {
     }
     $('#music-list').innerHTML = items.map((it, i) => {
       const u = TolStore.userById(it.authorId);
-      return '<button type="button" class="library-song" data-date="' + it.date + '" ' +
+      return '<button type="button" class="library-song" data-date="' + it.date + '" data-music-url="' + esc(it.url || '') + '" ' +
         'style="animation-delay:' + (Math.min(i, 20) * 30) + 'ms" ' +
         'title="' + esc(it.title) + ' · ' + esc(fmtFull(it.date)) + '">' +
         '<span class="library-song__ic">' + icon('music') + '</span>' +
@@ -579,6 +579,19 @@ window.TolUI = (function () {
         '<span class="library-song__open">' + icon('spark', 'ic--sm') + 'افتح الكارت</span>' +
       '</button>';
     }).join('');
+    /* أغاني يوتيوب/سبوتيفاي القديمة من غير اسم: هات الاسم الحقيقي وبدّله في مكانه */
+    items.forEach(it => {
+      if (!TolStore.needsRealMusicTitle({ url: it.url })) return;
+      TolStore.resolveMusicTitle({ url: it.url }).then(title => {
+        if (!title || title === it.title) return;
+        document.querySelectorAll('.library-song').forEach(card => {
+          if (card.getAttribute('data-music-url') !== it.url) return;
+          const el = card.querySelector('.library-song__title');
+          if (el) el.textContent = title;
+          card.setAttribute('title', title + ' · ' + fmtFull(it.date));
+        });
+      }).catch(() => {});
+    });
   }
 
   /* ---------- مودال اليوم ---------- */

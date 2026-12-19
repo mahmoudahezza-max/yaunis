@@ -106,10 +106,16 @@ window.TolStore = (function () {
     return t.replace(/\.(mp3|m4a|ogg|wav|flac|aac)$/i, '')
       .replace(/[-_+]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
+  /* أسماء حقيقية اتجابت قبل كده من يوتيوب/سبوتيفاي، محفوظة على الجهاز */
+  const TITLE_CACHE_KEY = 'yaunis-music-titles';
+  let titleCache = {};
+  try { titleCache = JSON.parse(localStorage.getItem(TITLE_CACHE_KEY) || '{}') || {}; } catch (e) { titleCache = {}; }
+
   function musicDisplayTitle(music) {
     if (!music) return 'أغنية اليوم';
     const rawTitle = String(music.title || '').trim();
     const url = String(music.url || '').trim();
+    if (url && titleCache[url]) return titleCache[url];
     /* عنوان محفوظ حقيقي (مش عام، ومش لينك، ومش اسم موقع) */
     if (rawTitle && GENERIC_TITLES.indexOf(rawTitle) < 0 &&
         !/^https?:\/\//i.test(rawTitle) &&
@@ -156,6 +162,57 @@ window.TolStore = (function () {
     if (/(^|\.)soundcloud\.com$/.test(host)) return 'ساوندكلاود';
     if (/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(music.url)) return 'ملف صوتي';
     return 'أغنية';
+  }
+
+  /* الاسم العام اللي محتاج يتبدل باسم حقيقي من اللينك نفسه */
+  function needsRealMusicTitle(music) {
+    if (!music || !music.url || titleCache[music.url]) return false;
+    const shown = musicDisplayTitle(music);
+    return shown === 'أغنية يوتيوب' || shown === 'أغنية سبوتيفاي';
+  }
+
+  /* جلب الاسم الحقيقي لأغنية يوتيوب/سبوتيفاي اتحفظت من غير اسم.
+     بنسأل خدمة oEmbed الرسمية، ولو المتصفح منعها بنجرّب noembed.
+     أي فشل يسيب الاسم العام زي ما هو، من غير ما يعطّل المكتبة. */
+  const titleRequests = {};
+  async function resolveMusicTitle(music) {
+    if (!needsRealMusicTitle(music)) return musicDisplayTitle(music);
+    const url = String(music.url).trim();
+    if (titleRequests[url]) return titleRequests[url];
+    titleRequests[url] = (async () => {
+      let host = '';
+      try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return musicDisplayTitle(music); }
+      const endpoints = [];
+      if (host === 'youtu.be' || /(^|\.)youtube\.com$/.test(host)) {
+        endpoints.push('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url));
+      } else if (/(^|\.)spotify\.com$/.test(host)) {
+        endpoints.push('https://open.spotify.com/oembed?url=' + encodeURIComponent(url));
+      }
+      endpoints.push('https://noembed.com/embed?url=' + encodeURIComponent(url));
+      for (const endpoint of endpoints) {
+        try {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+          const res = await fetch(endpoint, ctrl ? { signal: ctrl.signal } : undefined);
+          if (timer) clearTimeout(timer);
+          if (!res.ok) continue;
+          const data = await res.json();
+          let title = String((data && data.title) || '').trim();
+          const author = String((data && data.author_name) || '').trim();
+          if (title && author && /(^|\.)spotify\.com$/.test(host) &&
+              title.toLowerCase().indexOf(author.toLowerCase()) < 0) {
+            title = title + ' - ' + author;
+          }
+          if (!title || GENERIC_TITLES.indexOf(title) >= 0) continue;
+          titleCache[url] = title;
+          try { localStorage.setItem(TITLE_CACHE_KEY, JSON.stringify(titleCache)); } catch (e) {}
+          return title;
+        } catch (e) { /* جرّب اللي بعده */ }
+      }
+      return musicDisplayTitle(music);
+    })();
+    try { return await titleRequests[url]; }
+    finally { delete titleRequests[url]; }
   }
 
   /* كل الصور/الفيديوهات أو كل الموسيقى من كل الخانات وكل السنين، الأحدث الأول */
@@ -283,6 +340,7 @@ window.TolStore = (function () {
   return {
     state, init, save, remove, byDate, mineToday, sortedDesc, forYear, filterEntries, stats, archiveYears, userById,
     isVideoPhoto, libraryItems, filterLibrary, musicDisplayTitle, musicSourceLabel,
+    needsRealMusicTitle, resolveMusicTitle,
     iso, parse
   };
 })();
