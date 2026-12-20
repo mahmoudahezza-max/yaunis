@@ -208,10 +208,221 @@
     };
   }
 
+  /* ===================== أرشيف الفترة الأوفلاين =====================
+     ملف HTML واحد بيتحفظ على الجهاز ويتفتح من غير نت:
+     الصور والأغاني المرفوعة جواه data URI، والأغاني الخارجية
+     (يوتيوب/ساوندكلاود/مقطع بحث) بمشغّلها ولينكها ودي بس
+     اللي محتاجة نت. البناء هنا نقي وبيتختبر في Node، وجلب
+     الميديا من السيرفر بيحصل في جزء المتصفح تحت. */
+  const escHtml = v => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  const arNum = n => String(n).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+  const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  function arFullDate(s) {
+    const d = new Date(parseDay(s));
+    return AR_DAYS[d.getUTCDay()] + ' ' + arNum(d.getUTCDate()) + ' ' +
+      AR_MONTHS[d.getUTCMonth()] + ' ' + arNum(d.getUTCFullYear());
+  }
+
+  /* اسم ملف آمن: من غير رموز ممنوعة في ويندوز/ماك، ومسافات بشرطة */
+  function sanitizeFilename(name) {
+    return String(name || 'يُؤنِس')
+      .replace(/[\\/:*?"<>|]/g, '-')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'يُؤنِس';
+  }
+
+  /* يُؤنِس-أسبوع-2026-12-13-إلى-2026-12-19.html
+     يُؤنِس-شهر-2026-12.html */
+  function archiveFilename(range) {
+    if (range.type === 'month') {
+      return sanitizeFilename('يُؤنِس-شهر-' + range.start.slice(0, 7)) + '.html';
+    }
+    const label = range.type === 'week' ? 'أسبوع' : 'فترة';
+    return sanitizeFilename('يُؤنِس-' + label + '-' + range.start + '-إلى-' + range.end) + '.html';
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return arNum(n) + ' بايت';
+    if (n < 1024 * 1024) return arNum(Math.round(n / 1024)) + ' كيلوبايت';
+    return arNum((n / (1024 * 1024)).toFixed(1)) + ' ميجا';
+  }
+
+  /* وش مزاج صغير بنفس ألوان الموقع */
+  function archiveFace(v) {
+    const colors = { 1: '#CFC6BE', 2: '#E0C4B4', 3: '#E7CBA8', 4: '#DD9E88', 5: '#C4605F' };
+    const mouths = {
+      1: 'M11 22.4 q6 -5 12 0', 2: 'M11.6 21.6 q5.4 -3 10.8 0',
+      3: 'M11.6 21 h10.8', 4: 'M11 19.8 q6 4.4 12 0', 5: 'M10.4 19.2 q6.6 6.4 13.2 0'
+    };
+    const m = Math.max(1, Math.min(5, Math.round(v || 3)));
+    return '<svg viewBox="0 0 34 34" class="face" aria-hidden="true">' +
+      '<circle cx="17" cy="17" r="16" fill="' + colors[m] + '"/>' +
+      '<circle cx="12.2" cy="13.6" r="1.75" fill="#3A2A26"/>' +
+      '<circle cx="21.8" cy="13.6" r="1.75" fill="#3A2A26"/>' +
+      '<path d="' + mouths[m] + '" stroke="#3A2A26" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>';
+  }
+
+  /* ستايل الأرشيف: نفس روح الموقع، كله جوا الملف */
+  const ARCHIVE_CSS = [
+    '*{box-sizing:border-box}html{direction:rtl}',
+    'body{margin:0;background:#FBF6F1;color:#2C211E;',
+    'font-family:"Noto Sans Arabic","Tajawal","Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.8}',
+    '.wrap{max-width:900px;margin:0 auto;padding:28px 18px 60px}',
+    '.cover{text-align:center;padding:26px 10px 30px;border-bottom:1px dashed #E6D3C7;margin-bottom:30px}',
+    '.cover img{width:104px;height:104px;object-fit:contain;border-radius:26px;box-shadow:0 18px 40px -18px rgba(96,52,42,.45)}',
+    '.eyebrow{color:#C4605F;font-weight:700;font-size:13px;margin:14px 0 4px}',
+    '.cover h1{font-size:clamp(26px,5vw,38px);margin:0;letter-spacing:-.5px}',
+    '.cover .sub{color:#9C8A82;font-size:14px;margin:8px 0 0}',
+    '.cover .names{color:#A64A4C;font-weight:700;font-size:17px;margin:14px 0 0}',
+    '.cover .names span{color:#C4605F}',
+    '.stats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0 0}',
+    '.stat{background:#FFF9F5;border:1px solid #EFE0D6;border-radius:16px;padding:8px 18px;font-size:13.5px;color:#6C5A53}',
+    '.stat b{color:#2C211E;font-size:16px}',
+    '.offline-note{background:#F2E4CB;border:1px solid #E6D3C7;border-radius:16px;',
+    'padding:12px 18px;font-size:13.5px;color:#6C5A53;margin:0 0 26px;text-align:center}',
+    '.day{background:#FFF9F5;border:1px solid #EFE0D6;border-radius:26px;padding:22px;',
+    'margin-bottom:22px;box-shadow:0 2px 6px rgba(72,42,32,.06),0 12px 24px -18px rgba(72,42,32,.35)}',
+    '.day__head{display:flex;align-items:center;gap:14px;margin-bottom:18px}',
+    '.day__no{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;',
+    'background:#C4605F;color:#fff;font-weight:700;font-size:17px}',
+    '.day__head h2{margin:0;font-size:19px}',
+    '.day__head p{margin:0;color:#9C8A82;font-size:12.5px}',
+    '.entries{display:grid;grid-template-columns:1fr;gap:18px}',
+    '.entries.is-two{grid-template-columns:1fr 1fr}',
+    '@media(max-width:640px){.entries.is-two{grid-template-columns:1fr}.day{padding:16px}}',
+    '.entry{min-width:0}',
+    '.entry__head{display:flex;align-items:center;gap:9px;margin-bottom:12px}',
+    '.entry__head b{font-size:15.5px}',
+    '.avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;',
+    'background:#F5DAD4;color:#A64A4C;font-weight:700}',
+    '.avatar.blue{background:#DCE3F2;color:#54679C}',
+    '.entry__mood{margin-inline-start:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:#6C5A53}',
+    '.face{width:26px;height:26px}',
+    '.entry__photo{border-radius:18px;overflow:hidden;margin-bottom:12px;background:#F8EDE6}',
+    '.entry__photo img,.entry__photo video{width:100%;display:block;max-height:520px;object-fit:cover}',
+    '.entry__note{margin:0 0 12px;font-size:15.5px;white-space:pre-wrap;word-break:break-word}',
+    '.entry__facts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:#6C5A53;margin-bottom:12px}',
+    '.music{background:#F7E5DE;border-radius:16px;padding:12px 14px}',
+    '.music__title{margin:0 0 8px;font-weight:700;font-size:14px;color:#A64A4C;word-break:break-word}',
+    '.music audio{width:100%}',
+    '.music__embed{border-radius:12px;overflow:hidden}',
+    '.music__embed iframe{width:100%;border:0;display:block}',
+    '.music__embed--youtube iframe{aspect-ratio:16/9}',
+    '.music__embed--spotify iframe{height:152px}',
+    '.music__embed--soundcloud iframe{height:166px}',
+    '.music__ext{font-size:12px;color:#9C8A82;margin:8px 0 0}',
+    '.music__ext a{color:#A64A4C}',
+    '.empty{text-align:center;color:#9C8A82;padding:40px 0}',
+    'footer{text-align:center;color:#9C8A82;font-size:13px;margin-top:36px}',
+    '@media print{body{background:#fff}.day{break-inside:avoid;box-shadow:none}}'
+  ].join('');
+
+  /* أغنية واحدة في الأرشيف. musicResolved بييجي جاهز من المتصفح:
+     { title, src } لملف جوا الملف أو صوت خارجي، أو
+     { title, embedSrc, embedKind, externalUrl } لمشغّل خارجي، أو
+     { title, externalUrl } للينك بس. */
+  function archiveMusic(m) {
+    if (!m || !m.title) return '';
+    let inner = '<p class="music__title">♪ ' + escHtml(m.title) + '</p>';
+    if (m.embedSrc) {
+      inner += '<div class="music__embed music__embed--' + escHtml(m.embedKind || 'youtube') + '">' +
+        '<iframe src="' + escHtml(m.embedSrc) + '" title="' + escHtml(m.title) + '" loading="lazy" ' +
+        'allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowfullscreen ' +
+        'referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+    } else if (m.src) {
+      inner += '<audio controls preload="metadata" src="' + escHtml(m.src) + '"></audio>';
+    }
+    if (m.needsInternet) {
+      inner += '<p class="music__ext">الأغنية دي من برا الملف وبتحتاج نت عشان تشتغل' +
+        (m.externalUrl
+          ? ' · <a href="' + escHtml(m.externalUrl) + '" target="_blank" rel="noopener">افتحها من مصدرها</a>'
+          : '') + '</p>';
+    }
+    return '<div class="music">' + inner + '</div>';
+  }
+
+  /* بناء ملف الأرشيف كله. days: [{date, entries:[{authorName, authorTone,
+     mood, moodLabel, relationLabel, achievement, note, photoSrc,
+     photoIsVideo, musicResolved}]}] مرتبة من الأقدم للأحدث. */
+  function buildArchiveHtml(opts) {
+    const range = opts.range;
+    const days = opts.days || [];
+    const entriesCount = days.reduce((n, d) => n + d.entries.length, 0);
+    const photos = days.reduce((n, d) => n + d.entries.filter(e => e.photoSrc).length, 0);
+    const songs = days.reduce((n, d) => n + d.entries.filter(e => e.musicResolved).length, 0);
+    const hasExternal = days.some(d => d.entries.some(e =>
+      e.musicResolved && e.musicResolved.needsInternet));
+    const typeLabel = range.type === 'week' ? 'أرشيف أسبوع' : 'أرشيف شهر';
+    const title = opts.periodTitle || (arFullDate(range.start) + ' – ' + arFullDate(range.end));
+
+    const daysHtml = days.length ? days.map((day, idx) => {
+      const entries = day.entries.map(e =>
+        '<div class="entry">' +
+          '<div class="entry__head">' +
+            '<span class="avatar' + (e.authorTone === 'blue' ? ' blue' : '') + '">' +
+              escHtml(String(e.authorName || '؟').slice(0, 1)) + '</span>' +
+            '<b>' + escHtml(e.authorName || '') + '</b>' +
+            '<span class="entry__mood">' + archiveFace(e.mood) + escHtml(e.moodLabel || '') + '</span>' +
+          '</div>' +
+          (e.photoSrc
+            ? '<div class="entry__photo">' + (e.photoIsVideo
+                ? '<video controls playsinline preload="metadata" src="' + escHtml(e.photoSrc) + '"></video>'
+                : '<img src="' + escHtml(e.photoSrc) + '" alt="صورة اليوم" loading="lazy" />') + '</div>'
+            : '') +
+          '<p class="entry__note">' + escHtml(e.note || '—') + '</p>' +
+          '<div class="entry__facts">' +
+            '<span>حالة العلاقة: ' + escHtml(e.relationLabel || '—') + '</span>' +
+            '<span>الإنجاز ' + arNum(e.achievement || 0) + '/٥</span>' +
+          '</div>' +
+          archiveMusic(e.musicResolved) +
+        '</div>').join('');
+      return '<article class="day">' +
+        '<header class="day__head"><span class="day__no">' + arNum(idx + 1) + '</span>' +
+        '<div><h2>' + arFullDate(day.date) + '</h2>' +
+        '<p>' + (day.entries.length > 1 ? 'كتبتوا سوا' : 'خانة واحدة') + '</p></div></header>' +
+        '<div class="entries' + (day.entries.length > 1 ? ' is-two' : '') + '">' + entries + '</div>' +
+      '</article>';
+    }).join('') : '<p class="empty">الفترة دي مفيهاش أيام متسجلة.</p>';
+
+    return '<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8" />\n' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
+      '<title>يُؤنِس · ' + escHtml(title) + '</title>\n' +
+      '<style>' + ARCHIVE_CSS + '</style>\n</head>\n<body>\n<div class="wrap">\n' +
+      '<header class="cover">' +
+        (opts.logoSrc ? '<img src="' + escHtml(opts.logoSrc) + '" alt="يُؤنِس" />' : '') +
+        '<p class="eyebrow">' + typeLabel + ' · يُؤنِس</p>' +
+        '<h1>' + escHtml(title) + '</h1>' +
+        '<p class="sub">' + arFullDate(range.start) + ' – ' + arFullDate(range.end) + '</p>' +
+        '<p class="names">' + (opts.names || []).map(escHtml).join(' <span>♥</span> ') + '</p>' +
+        '<div class="stats">' +
+          '<span class="stat"><b>' + arNum(days.length) + '</b> يوم متسجل</span>' +
+          '<span class="stat"><b>' + arNum(entriesCount) + '</b> خانة</span>' +
+          '<span class="stat"><b>' + arNum(photos) + '</b> صورة</span>' +
+          '<span class="stat"><b>' + arNum(songs) + '</b> أغنية</span>' +
+        '</div>' +
+      '</header>\n' +
+      '<p class="offline-note">الملف ده نسختكم من الفترة دي، بيفتح على أي جهاز من غير نت' +
+        (hasExternal ? '، ما عدا الأغاني اللي جاية من برا (يوتيوب وساوندكلاود ومقاطع البحث) دي بتحتاج نت.' : '.') +
+      '</p>\n' +
+      daysHtml + '\n' +
+      '<footer>يُؤنِس · يومياتنا · اتعمل الأرشيف يوم ' + arFullDate(opts.generatedOn || cairoToday()) + '</footer>\n' +
+      '</div>\n</body>\n</html>';
+  }
+
   const pure = {
     parseDay, isoDay, addDays, diffDays, cairoToday,
     periodRange, shiftAnchor, groupDays, dayScore, rankDays,
-    moodBuckets, activityBuckets, reportStats
+    moodBuckets, activityBuckets, reportStats,
+    escHtml, sanitizeFilename, archiveFilename, formatBytes,
+    arFullDate, buildArchiveHtml
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = pure; return; }
 
@@ -494,6 +705,141 @@
     if (newList && pickerScroll) newList.scrollTop = pickerScroll;
   }
 
+  /* ===================== تنزيل أرشيف الفترة + النسخة الاحتياطية ===================== */
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+
+  /* أغنية الخانة جاهزة للأرشيف: المرفوعة بتتجاب وتتحط جوا الملف،
+     والخارجية بمشغّلها ولينكها (وبتحتاج نت) */
+  async function resolveMusic(music) {
+    if (!music || !music.url) return null;
+    const title = S.musicDisplayTitle(music);
+    if (music.kind === 'file' || /^media:/.test(music.url) || /^data:/.test(music.url)) {
+      return { title: title, src: await root.TolApi.mediaDataUrl(music.url), needsInternet: false };
+    }
+    const emb = UI.musicEmbed(music.url);
+    if (emb && emb.kind === 'audio') {
+      return { title: title, src: emb.src, externalUrl: music.url, needsInternet: true };
+    }
+    if (emb) {
+      return { title: title, embedSrc: emb.src, embedKind: emb.kind, externalUrl: music.url, needsInternet: true };
+    }
+    return { title: title, externalUrl: music.url, needsInternet: true };
+  }
+
+  async function downloadArchive(btn) {
+    if (state.type === 'year') {
+      UI.toast('الأرشيف للأسبوع أو الشهر، اختار أسبوعي أو شهري الأول');
+      return;
+    }
+    const range = periodRange(state.type, state.anchor);
+    const days = groupDays(S.state.entries, range);
+    if (!days.length) {
+      UI.toast('الفترة دي مفيهاش أيام متسجلة، مفيش حاجة تتحفظ');
+      return;
+    }
+    const mediaCount = days.reduce((n, d) => n + d.entries.filter(e =>
+      e.photo || (e.music && e.music.url)).length, 0);
+    const label = btn.querySelector('span') || btn;
+    const original = label.textContent;
+    btn.disabled = true;
+    try {
+      label.textContent = 'بجهّز الأرشيف...';
+      UI.toast('بجهّز أرشيف الفترة، بجمع الصور والأغاني جوا ملف واحد...');
+      let done = 0;
+      const outDays = [];
+      for (const day of days) {
+        const entries = [];
+        for (const e of day.entries) {
+          const u = S.userById(e.authorId);
+          let photoSrc = null;
+          if (e.photo) {
+            photoSrc = /^data:/.test(e.photo) ? e.photo : await root.TolApi.mediaDataUrl(e.photo);
+            label.textContent = 'بجهّز الأرشيف... ' + UI.num(++done) + '/' + UI.num(mediaCount);
+          }
+          let musicResolved = null;
+          if (e.music && e.music.url) {
+            musicResolved = await resolveMusic(e.music);
+            label.textContent = 'بجهّز الأرشيف... ' + UI.num(++done) + '/' + UI.num(mediaCount);
+          }
+          entries.push({
+            authorName: u.name, authorTone: u.tone,
+            mood: e.mood,
+            moodLabel: (cfg.moods.find(m => m.value === e.mood) || {}).label || '',
+            relationLabel: UI.relLabel(e.relation),
+            achievement: e.achievement, note: e.note,
+            photoSrc: photoSrc,
+            photoIsVideo: /^data:video\//i.test(photoSrc || ''),
+            musicResolved: musicResolved
+          });
+        }
+        outDays.push({ date: day.date, entries: entries });
+      }
+      /* اللوجو جوا الملف كمان، ولو فشل الأرشيف يكمل من غيره */
+      let logoSrc = null;
+      try {
+        const res = await fetch('assets/logo.png');
+        if (res.ok) {
+          const blob = await res.blob();
+          logoSrc = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = reject;
+            r.readAsDataURL(blob);
+          });
+        }
+      } catch (e) { logoSrc = null; }
+
+      const html = buildArchiveHtml({
+        range: range, days: outDays, logoSrc: logoSrc,
+        periodTitle: periodTitle(range),
+        names: cfg.allowedUsers.map(u => u.name),
+        generatedOn: cairoToday()
+      });
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      if (blob.size > 25 * 1024 * 1024 &&
+          !root.confirm('حجم ملف الأرشيف ' + formatBytes(blob.size) +
+            ' عشان الصور والأغاني جواه. تنزّله كده؟')) {
+        UI.toast('تمام، ما نزّلتش حاجة');
+        return;
+      }
+      downloadBlob(blob, archiveFilename(range));
+      UI.toast('الأرشيف نزل (' + formatBytes(blob.size) + ')، احفظه عندك وافتحه في أي وقت من غير نت');
+    } catch (e) {
+      UI.toast('الأرشيف ما نزلش، ممكن النت أو تسجيل الدخول خلص، جرّب تاني');
+    } finally {
+      btn.disabled = false;
+      label.textContent = original;
+    }
+  }
+
+  async function downloadBackup(btn) {
+    const label = btn.querySelector('span') || btn;
+    const original = label.textContent;
+    btn.disabled = true;
+    try {
+      label.textContent = 'بجهّز النسخة...';
+      UI.toast('بجهّز النسخة الاحتياطية الكاملة...');
+      const data = await root.TolApi.backupEntries(S.state.entries);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, 'yaunis-backup-' + cairoToday() + '.json');
+      UI.toast('النسخة نزلت (' + formatBytes(blob.size) + ')، فيها ' +
+        UI.num(data.entries.length) + ' خانة من كل السنين');
+    } catch (e) {
+      UI.toast('النسخة ما نزلتش، جرّب تاني');
+    } finally {
+      btn.disabled = false;
+      label.textContent = original;
+    }
+  }
+
   function wire() {
     if (state.wired) return;
     state.wired = true;
@@ -514,6 +860,10 @@
         return;
       }
       if (ev.target.closest('[data-report-print]')) { root.print(); return; }
+      const archiveBtn = ev.target.closest('[data-archive-download]');
+      if (archiveBtn && !archiveBtn.disabled) { downloadArchive(archiveBtn); return; }
+      const backupBtn = ev.target.closest('[data-backup-download]');
+      if (backupBtn && !backupBtn.disabled) { downloadBackup(backupBtn); return; }
       const top = ev.target.closest('[data-report-top]');
       if (top) {
         const range = periodRange(state.type, state.anchor);

@@ -219,6 +219,37 @@ window.TolApi = (function () {
       return true;
     },
 
+    /* ميديا مرفوعة (media:<key>) كـ dataURL عشان تتحط جوا ملف
+       الأرشيف أو النسخة الاحتياطية نفسه وتشتغل من غير سيرفر */
+    async mediaDataUrl(ref) {
+      if (isDataUrl(ref)) return ref;
+      if (!isMediaRef(ref)) throw new Error('bad_media_ref');
+      const res = await fetchWithTimeout(BASE + '/media/' + encodeURIComponent(ref.slice('media:'.length)), {
+        headers: { 'Authorization': 'Bearer ' + getToken() }
+      }, 60000);
+      if (!res.ok) throw new Error('media_' + res.status);
+      const blob = await res.blob();
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('read_failed'));
+        r.readAsDataURL(blob);
+      });
+    },
+
+    /* نسخة احتياطية كاملة: كل الخانات، والصور والأغاني المرفوعة
+       بتتجاب من السيرفر وتتحط جوا الملف نفسه (dataURL) عشان
+       النسخة تفضل كاملة حتى لو السيرفر وقع */
+    async backupEntries(entries) {
+      const out = JSON.parse(JSON.stringify(entries || []));
+      for (const e of out) {
+        if (isMediaRef(e.photo)) e.photo = await this.mediaDataUrl(e.photo);
+        if (e.music && isMediaRef(e.music.url)) e.music.url = await this.mediaDataUrl(e.music.url);
+      }
+      out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      return { app: 'yaunis', exportedAt: new Date().toISOString(), entries: out };
+    },
+
     /* الجلسة: التوكن المحفوظ بيتأكد منه السيرفر */
     async getSession() {
       if (!getToken()) return null;
