@@ -14,6 +14,14 @@
 .report-bar__nav .chip-opt:disabled { opacity: .4; cursor: default; }
 .report-print-btn { height: 40px; padding: 0 18px; }
 
+/* حفظ نسخة عندكم: أرشيف الفترة + النسخة الاحتياطية */
+.report-save { margin-bottom: 24px; }
+.report-save__btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.report-save__btns .btn { height: 44px; padding: 0 20px; }
+.report-save__btns .btn:disabled { opacity: .55; cursor: default; }
+.report-save__note { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.8; }
+@media print { .report-save { display: none !important; } }
+
 /* اختيار أحلى الأيام */
 .report-controls { margin-bottom: 24px; }
 .report-picker__tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
